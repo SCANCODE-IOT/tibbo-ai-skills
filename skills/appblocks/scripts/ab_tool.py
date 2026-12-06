@@ -417,6 +417,7 @@ def check_registry(d, errs, warns, reg=None):
     rt_name = {"tios": "TiOS", "zephyr": "Zephyr", "micropython": "MicroPython"}
     only = lambda v: ", ".join(rt_name.get(r, r) for r in v["runtimes"]) or "ни в одной среде"
     custom = custom_defs(d)
+    shadow = set()
     ids = all_ids(d)
     var = variants(d)
     base = var[0][1]
@@ -430,7 +431,8 @@ def check_registry(d, errs, warns, reg=None):
         if not k.startswith(NODE_PREFIX) or k == "node_link":
             continue
         if k in custom:
-            if k in N:
+            if k in N and k not in shadow:
+                shadow.add(k)
                 warns.append(f"custom_features: свой блок {k} назван как встроенный блок редактора - проверь, какой из них в проекте")
             check_custom_node(f, custom[k], ids, present, runtime, errs, warns)
             continue
@@ -829,7 +831,7 @@ def check(d):
         for sck, lst in sorted(socks.items(), key=lambda x: socket_num(x[0])):
             if len(lst) > 1 and (sck, tuple(lst)) not in seen:
                 seen.add((sck, tuple(lst)))
-                msg = f"{label + ': ' if label else ''}в сокет S{sck} поставлено {len(lst)} Tibbit ({', '.join(lst)})"
+                msg = f"{label + ': ' if label else ''}в сокет S{socket_num(sck)} поставлено {len(lst)} Tibbit ({', '.join(lst)})"
                 # flags without SKUs: the editor state is what is built; "all on" is only a possibility
                 (warns if label == "если включить все флаги" else errs).append(msg)
     check_panels_and_refs(d, ids, errs, warns)

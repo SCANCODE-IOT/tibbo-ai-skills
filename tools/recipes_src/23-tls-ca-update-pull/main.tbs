@@ -93,8 +93,9 @@ sub on_sys_init()
 	md_ticks = 0
 	disk_ok = NO
 	if fd.mount() <> PL_FD_STATUS_OK then
-		'first start: a flash disk with a transaction journal from all free flash (erases the data area)
-		if fd.formatj(fd.availableflashspace, 8, 100) <> PL_FD_STATUS_OK then
+		'first start: a flash disk from all free flash (erases the data area). Safety of the swap comes from the
+		'order of the renames (cert_prepare), not from a journal
+		if fd.format(fd.availableflashspace, 8) <> PL_FD_STATUS_OK then
 			sys.debugprint("flash disk: format failed" + chr(13) + chr(10))
 			exit sub
 		end if
@@ -102,10 +103,16 @@ sub on_sys_init()
 	end if
 	disk_ok = YES
 	cert_prepare()
-	if cert_load(FD_CA) = NO then
-		'no file, a damaged one or a placeholder: take the copy from the firmware
+	if cert_load(FD_CA) = NO then done = cert_load(FD_CA)		'a second read before giving the file up
+	if ca_len = 0 then
 		fd.delete(FD_CA)
-		rom_to_disk()
+		if file_exists(FD_OLD) = YES then
+			'the current file is damaged, the previous certificate takes its place
+			fd.rename(FD_OLD, FD_CA)
+		else
+			'no file or a placeholder: take the copy from the firmware
+			rom_to_disk()
+		end if
 		if cert_load(FD_CA) = NO then sys.debugprint("certificate: none - put the real one (DER) into ca.der" + chr(13) + chr(10))
 	end if
 	ticks = CHECK_TICKS - 20			'first check 10 s after the start
@@ -119,7 +126,8 @@ sub on_sys_timer()
 	end if
 	if button.pressed = YES then
 		if md_ticks < 255 then md_ticks = md_ticks + 1
-		if md_ticks = LONG_PRESS_TICKS and disk_ok = YES and state = ST_IDLE then cert_reset()
+		'fires on the first tick with no check running (cert_reset sets reboot_pending, so only once)
+		if md_ticks >= LONG_PRESS_TICKS and disk_ok = YES and state = ST_IDLE then cert_reset()
 	else
 		md_ticks = 0
 	end if
@@ -220,7 +228,8 @@ function der_len(b1 as byte, b2 as byte, b3 as byte) as word
 		der_len = 2 + b1
 	else
 		if b1 = &h81 then
-			der_len = 3 + b2
+			w = b2
+			der_len = 3 + w
 		else
 			if b1 = &h82 then
 				w = b2
@@ -481,7 +490,9 @@ sub check_finish()
 			check_fail("swap failed (2)")
 			exit sub
 		end if
-		fd.rename(FD_BAK, FD_OLD)
+		if fd.rename(FD_BAK, FD_OLD) <> PL_FD_STATUS_OK then
+			sys.debugprint("certificate: fallback not kept, fixed at the next start" + chr(13) + chr(10))
+		end if
 	else
 		'this session was checked with the fallback: it stays, the current certificate that did not work is dropped
 		if fd.rename(FD_CA, FD_DRP) <> PL_FD_STATUS_OK then
@@ -496,8 +507,12 @@ sub check_finish()
 		fd.delete(FD_DRP)
 	end if
 	if cert_load(FD_CA) = NO then
-		check_fail("new certificate does not load")
-		exit sub
+		'the file was checked in RAM before the swap: keep working from that copy
+		for i = 0 to new_len - 1
+			ca_arr(i) = new_arr(i)
+		next i
+		ca_len = new_len
+		sys.debugprint("certificate: replaced, but the file does not read back - using the copy in RAM" + chr(13) + chr(10))
 	end if
 	sys.debugprint("certificate: replaced, " + str(ca_len) + " bytes" + chr(13) + chr(10))
 	pat.play("G-G-G-", PL_PAT_CANINT)
