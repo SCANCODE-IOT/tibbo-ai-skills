@@ -91,10 +91,12 @@ SNMP, SMTP); работает не с платой Tibbo (ESP32, nRF52840, Raspb
   (ModbusMQTTGateway, он же `examples/ModbusMQTTGateway.json`), `modbusgateway`, `cold_chain_logger`, `http-post-tls`,
   `http-server-tls`, `web-console-roles` (examples-index.md). Это TLS, MQTT, Modbus, роли веб-консоли - то, что Tibbo
   показывает как сильные стороны Zephyr. Их можно открыть в редакторе и собрать там.
-- **Tibbo уже выпускает готовые продукты на Zephyr** (github.com/tibbotech, 24 ноября - 3 декабря 2026): шлюзы
-  Modbus→MQTT (первый проект Tibbo для TPP2W(G3), пять артикулов), Modbus→SNMP, TCP→Modbus RTU с LCD и e-mail
+- **Tibbo уже выпускает готовые продукты на Zephyr** (github.com/tibbotech, последние обновления 24 ноября -
+  3 декабря 2026): шлюзы
+  Modbus→MQTT (для TPP2W(G3), пять артикулов), Modbus→SNMP, TCP→Modbus RTU с LCD и e-mail
   оповещение о тревогах - все с `runtime: zephyr`, версиями прошивки 1.0.x и руководством пользователя. Файловая
-  система у них LittleFS на флеш-памяти AT45DB081E, SNMP-агент Zephyr умеет v2c и v3 (библиотека TiOS отвечает только как SNMPv1).
+  система у них LittleFS на внешней флеш-памяти, SNMP-агент Zephyr умеет v2c и v3 (библиотека TiOS отвечает
+  только как SNMPv1).
   Подробно - tibbo-products.md. Как Tibbo ставит эту прошивку в плату, в руководствах не сказано: прошивку на Zephyr
   в рабочую плату без инструкции Tibbo по-прежнему не предлагай.
 - Сайт AppBlocks (страница Boards) называет платами Tibbo TPP2(G2), TPP3(G2), DS1101, DS1102, а среди остальных -

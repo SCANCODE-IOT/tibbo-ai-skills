@@ -96,7 +96,8 @@ if [ -f "$NH/server/out/compiler/compile-project.js" ] && command -v node >/dev/
     [ -f "$d/main.tc" ] && continue          # Tibbo C: only TIDE and the cloud compiler build it
     rm -rf "$T/rb"; cp -r "$d" "$T/rb"      # build a copy: the compiler leaves tmp/ next to the project
     if ! env TIDE_DIR=/nonexistent "$PY" scripts/tibbo_build.py "$T/rb" --node --out "$T/r.tpc" >"$T/out" 2>&1; then
-      if grep -q '"latest_platforms": true' "$d/recipe.json" && grep -q "is not member\|undeclared identifier" "$T/out"; then
+      NEWER=$("$PY" -c "import json; print('|'.join(n.split('.')[-1] for n in json.load(open('data/platform_api.json', encoding='utf-8')).get('newer_only') or {}))")
+      if grep -q '"latest_platforms": true' "$d/recipe.json" && grep -Eq "(is not member|undeclared identifier).*($NEWER)|($NEWER).*(is not member|undeclared identifier)" "$T/out"; then
         echo "skip $d (needs current platform files: tibbo_build.py --setup-node --yes --latest-platforms)"
       else echo "FAIL recipe build $d"; tail -5 "$T/out"; rfail=1; fi
     fi

@@ -272,6 +272,22 @@ rc, out = run(lambda p: custom(p)); res["own block is known"] = rc == 0 and "н�
 rc, out = run(lambda p: custom(p, ref="lzz00000000nonexist")); res["own block: link to a missing item"] = rc == 1 and "VAR=lzz00000000nonexist не найден (свой блок" in out
 rc, out = run(lambda p: custom(p, rts="zephyr")); res["own block for another runtime"] = rc == 1 and "написан для zephyr" in out
 rc, out = run(lambda p: custom(p, kind="node_custom_other")); res["undefined own block"] = rc == 1 and "неизвестный тип блока node_custom_other" in out
+def sku_clash(p):           # the editor state is fine, one part number puts two Tibbits into S9
+    flags(p); p["skus"][1]["flags"] = {}
+rc, out = run(sku_clash); res["clash only in one SKU"] = rc == 1 and "вариант «Var B» (p-b): в сокет S9 поставлено 2 Tibbit" in out
+def two_flags(p):           # an element under two flags exists only while both are on
+    flags(p, a_on=True, b_on=True); p["featureFlags"].append({"id": "flagc", "name": "C", "enabled": False})
+    p["featureFlagMap"] = {"flagb": ["vtestb002"], "flaga": ["vtesta001"], "flagc": ["vtestb002"]}; p["skus"] = []
+rc, out = run(two_flags); res["element under two flags"] = rc == 0 and "[ОШИБКА]" not in out
+def no_skus(p):             # flags without SKUs: both off now, both could be switched on
+    flags(p); p["skus"] = []
+rc, out = run(no_skus); res["flags without SKUs: all-on is a warning"] = rc == 0 and "если включить все флаги: в сокет S9 поставлено 2 Tibbit" in out
+def str_false(p):
+    flags(p, a_on=True, b_on=True); p["featureFlags"][1]["enabled"] = "false"; p["skus"] = []
+rc, out = run(str_false); res["enabled: \"false\" is off"] = rc == 0 and "[ОШИБКА]" not in out
+def odd(p):                 # SOCKET written as "S9", a flag map key without a flag
+    flags(p); p["features"][-1]["settings"]["SOCKET"] = "S9"; p["featureFlagMap"]["ghost"] = []
+rc, out = run(odd); res["odd SOCKET and unknown map key"] = "Traceback" not in out and "флага ghost нет" in out
 bad = [k for k, v in res.items() if not v]
 print("ok   product variants and own blocks" if not bad else "FAIL variants/own blocks: " + ", ".join(bad))
 sys.exit(1 if bad else 0)

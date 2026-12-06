@@ -2,18 +2,24 @@ include "global.tbh"
 
 'Replacing the TLS root (CA) certificate without reflashing. The device keeps the CA certificate in a file on the
 'flash disk and starts TLS from a copy in RAM (sock.tlsinitfromarray). Once an hour it asks its server over HTTPS,
-'checked with the CURRENT certificate, for a newer one (GET CA_URL_PATH). A downloaded file is accepted only if it is
-'one complete DER object no larger than CERT_MAX; it replaces the old one through a backup file, so a power cut in
-'the middle loses nothing. The previous certificate is kept as a fallback until the first connection with the new
-'one succeeds: so the order of the change does not matter - first publish the new CA file on the server, then switch
-'the server's own certificate whenever you like.
+'checked with the CURRENT certificate, for the CA file (GET CA_URL_PATH). The answer is downloaded into RAM; the flash
+'is written only when the file differs from the current one, is one complete DER object of at most CERT_MAX bytes
+'and TLS accepts it. The swap goes through a backup file: after a power cut at any step the device starts with a
+'working pair of files.
+'The previous certificate is kept as a fallback until the first connection with the current one succeeds: so the
+'order of the change does not matter - publish the new CA file on the server first, switch the server's own
+'certificate whenever you like. Security: while the fallback exists the device still trusts the previous CA. If you
+'change the CA because its key leaked, switch the server first, so that devices drop the old CA on their next check.
 'Same idea as Tibbo's samples TLS_CER_RENEW_PULL / _PUSH (github.com/tibbotech), own code.
-'Hardware: a platform with TLS and a flash disk (TPP2W(G3), TPP3W(G3), EM3000W). sock.tlsinitfromarray exists only
-'in Tibbo's current platform files: build with TIDE with current platforms or tibbo_build.py --latest-platforms.
+'Hardware: a platform with TLS and a flash disk (TPP2W(G3), TPP3W(G3), EM3000W). sock.tlsinitfromarray and the
+'state PL_SST_EST_TLS_FAILED exist only in Tibbo's current platform files: build with TIDE with current platforms or
+'tibbo_build.py --setup-node --yes --latest-platforms.
 'BEFORE USE: put the root certificate of YOUR server (DER) into ca.der - it is used on the first start and after a
-'reset; set SERVER_IP, SERVER_HOST (the name in the server certificate) and CA_URL_PATH.
-'Reset to the firmware copy: hold the MD button while the device starts.
-'Signals: green blink - certificate changed, short red - check failed (details in the debug output).
+'reset; set SERVER_IP, SERVER_HOST (the name in the server certificate) and CA_URL_PATH (the GET line must stay
+'under 255 characters).
+'Reset to the firmware copy: while the device RUNS, hold MD for 2.5 s, then release it - the device reboots.
+'(Do not hold MD while powering up: then the device starts the monitor, not this program.)
+'Signals: three green blinks - certificate replaced, short red - check failed (details in the debug output).
 
 const SERVER_IP = "192.168.1.10"
 const SERVER_PORT = 443
@@ -21,13 +27,15 @@ const SERVER_HOST = "server.example"
 const CA_URL_PATH = "/device/ca.der"
 const ROM_CA = "ca.der"				'firmware copy (a project resource)
 const FD_CA = "ca.der"				'current certificate on the flash disk
-const FD_OLD = "ca.old"				'previous certificate, kept until the new one has worked once
-const FD_BAK = "ca.bak"				'exists only while the files are being swapped
-const FD_NEW = "ca.new"				'download in progress
+const FD_OLD = "ca.old"				'previous certificate, kept until the current one has worked once
+const FD_BAK = "ca.bak"				'swap in progress: the current certificate on its way to ca.old
+const FD_DRP = "ca.drp"				'swap in progress: a certificate that is being dropped
+const FD_NEW = "ca.new"				'new certificate written to the disk before the swap
 const CERT_MAX = 2048				'largest accepted certificate, bytes
 const TLS_PAGES = 150
 const CHECK_TICKS = 7200			'7200 x 0.5 s = 1 hour between checks
 const TIMEOUT_TICKS = 40			'20 s for connect, handshake and download
+const LONG_PRESS_TICKS = 5			'MD held 2.5 s = reset to the firmware certificate
 const UPD_SOCK = 0
 
 const ST_IDLE = 0
@@ -35,32 +43,35 @@ const ST_CONNECTING = 1
 const ST_HEADERS = 2
 const ST_BODY = 3
 
-dim ca_arr(CERT_MAX) as byte
+dim ca_arr(CERT_MAX) as byte		'current certificate (or the fallback while using_old = YES)
 dim ca_len as word
+dim new_arr(CERT_MAX) as byte		'downloaded file
 dim new_len as word
 dim ticks as word
 dim wait_ticks as byte
+dim md_ticks as byte
 dim state as byte
-dim http_ok as no_yes
-dim got_status as no_yes
-dim using_old as no_yes
+dim status as string(12)			'first 12 characters of the answer: "HTTP/1.1 200"
 dim tail as string(3)
+dim using_old as no_yes
+dim retry_old as no_yes
+dim reboot_pending as no_yes
 dim disk_ok as no_yes
 dim done as no_yes
-dim retry_old as no_yes
 
 declare sub check_start()
 declare sub check_fail(byref why as string)
 declare sub check_finish()
-declare sub take_data(byref s as string)
-declare sub write_body(byref s as string)
 declare sub handshake_failed()
+declare sub take_data(byref s as string)
+declare sub body_add(byref s as string)
 declare sub cert_prepare()
-declare function cert_load(byref fname as string) as no_yes
-declare function file_exists(byref fname as string) as no_yes
-declare function file_is_der(byref fname as string) as no_yes
-declare function same_as_current(byref fname as string) as no_yes
+declare sub cert_reset()
 declare sub rom_to_disk()
+declare function cert_load(byref fname as string) as no_yes
+declare function new_to_disk() as no_yes
+declare function file_exists(byref fname as string) as no_yes
+declare function der_len(b1 as byte, b2 as byte, b3 as byte) as word
 
 '-------------------------------------------------------------------
 sub on_sys_init()
@@ -78,29 +89,40 @@ sub on_sys_init()
 	state = ST_IDLE
 	using_old = NO
 	retry_old = NO
+	reboot_pending = NO
+	md_ticks = 0
 	disk_ok = NO
 	if fd.mount() <> PL_FD_STATUS_OK then
-		'first start: a flash disk from all free flash (this erases what was in the data area)
-		if fd.format(fd.availableflashspace, 8) <> PL_FD_STATUS_OK then
+		'first start: a flash disk with a transaction journal from all free flash (erases the data area)
+		if fd.formatj(fd.availableflashspace, 8, 100) <> PL_FD_STATUS_OK then
 			sys.debugprint("flash disk: format failed" + chr(13) + chr(10))
 			exit sub
 		end if
 		if fd.mount() <> PL_FD_STATUS_OK then exit sub
 	end if
 	disk_ok = YES
-	if button.pressed = YES then
-		'MD held at power-up: back to the certificate from the firmware
-		fd.delete(FD_CA)
-		fd.delete(FD_OLD)
-		sys.debugprint("certificate: reset to the firmware copy" + chr(13) + chr(10))
-	end if
 	cert_prepare()
-	if cert_load(FD_CA) = NO then sys.debugprint("certificate: none loaded - put the real one into ca.der" + chr(13) + chr(10))
+	if cert_load(FD_CA) = NO then
+		'no file, a damaged one or a placeholder: take the copy from the firmware
+		fd.delete(FD_CA)
+		rom_to_disk()
+		if cert_load(FD_CA) = NO then sys.debugprint("certificate: none - put the real one (DER) into ca.der" + chr(13) + chr(10))
+	end if
 	ticks = CHECK_TICKS - 20			'first check 10 s after the start
 end sub
 
 '-------------------------------------------------------------------
 sub on_sys_timer()
+	if reboot_pending = YES then
+		if button.pressed = NO then sys.reboot()
+		exit sub
+	end if
+	if button.pressed = YES then
+		if md_ticks < 255 then md_ticks = md_ticks + 1
+		if md_ticks = LONG_PRESS_TICKS and disk_ok = YES and state = ST_IDLE then cert_reset()
+	else
+		md_ticks = 0
+	end if
 	if disk_ok = NO then exit sub
 	if state <> ST_IDLE then
 		wait_ticks = wait_ticks + 1
@@ -127,34 +149,56 @@ sub on_sys_timer()
 end sub
 
 '-------------------------------------------------------------------
+'puts the files in order after a power cut in the middle of a swap (see check_finish)
 sub cert_prepare()
-	'a power cut between the two renames leaves the current file only as .bak
-	if file_exists(FD_CA) = NO then
+	if file_exists(FD_CA) = YES then
+		if file_exists(FD_BAK) = YES then
+			'cut after "new -> current": .bak is the previous certificate, it becomes the fallback
+			fd.delete(FD_OLD)
+			fd.rename(FD_BAK, FD_OLD)
+		end if
+		if file_exists(FD_DRP) = YES then fd.delete(FD_DRP)
+	else
+		'cut after "current -> .bak/.drp": put it back
 		if file_exists(FD_BAK) = YES then
 			fd.rename(FD_BAK, FD_CA)
 		else
-			rom_to_disk()
+			if file_exists(FD_DRP) = YES then fd.rename(FD_DRP, FD_CA)
 		end if
 	end if
-	if file_exists(FD_BAK) = YES then fd.delete(FD_BAK)
 	if file_exists(FD_NEW) = YES then fd.delete(FD_NEW)
 end sub
 
 '-------------------------------------------------------------------
+sub cert_reset()
+	fd.delete(FD_CA)
+	fd.delete(FD_OLD)
+	sys.debugprint("certificate: reset to the firmware copy, release MD to reboot" + chr(13) + chr(10))
+	reboot_pending = YES
+end sub
+
+'-------------------------------------------------------------------
+'copies the firmware certificate to the disk through FD_NEW (an interrupted copy is never taken for the real file)
 sub rom_to_disk()
 	dim s as string
 	romfile.open(ROM_CA)
 	if romfile.size = 0 or romfile.size > CERT_MAX then exit sub
-	if fd.create(FD_CA) <> PL_FD_STATUS_OK then exit sub
+	fd.delete(FD_NEW)
+	if fd.create(FD_NEW) <> PL_FD_STATUS_OK then exit sub
 	fd.filenum = 0
-	if fd.open(FD_CA) <> PL_FD_STATUS_OK then exit sub
+	if fd.open(FD_NEW) <> PL_FD_STATUS_OK then exit sub
 	romfile.pointer32 = 1
 	s = romfile.getdata(255)
 	while len(s) > 0
-		fd.setdata(s)
+		if fd.setdata(s) <> PL_FD_STATUS_OK then
+			fd.close()
+			fd.delete(FD_NEW)
+			exit sub
+		end if
 		s = romfile.getdata(255)
 	wend
 	fd.close()
+	fd.rename(FD_NEW, FD_CA)
 end sub
 
 '-------------------------------------------------------------------
@@ -168,85 +212,82 @@ function file_exists(byref fname as string) as no_yes
 end function
 
 '-------------------------------------------------------------------
-'reads a certificate file into ca_arr: the array sock.tlsinitfromarray takes
+'total length of a DER object from its length bytes (b1 = the byte after the tag), 0 if not supported
+function der_len(b1 as byte, b2 as byte, b3 as byte) as word
+	dim w as word
+	der_len = 0
+	if b1 < &h80 then
+		der_len = 2 + b1
+	else
+		if b1 = &h81 then
+			der_len = 3 + b2
+		else
+			if b1 = &h82 then
+				w = b2
+				w = w * 256 + b3
+				if w <= 65531 then der_len = 4 + w
+			end if
+		end if
+	end if
+end function
+
+'-------------------------------------------------------------------
+'reads a certificate file into ca_arr (the array sock.tlsinitfromarray takes); YES only for one whole DER object
 function cert_load(byref fname as string) as no_yes
 	dim s as string
-	dim i, j, n as word
+	dim n as dword
+	dim i, j as word
 	cert_load = NO
+	ca_len = 0
 	fd.filenum = 0
 	if fd.open(fname) <> PL_FD_STATUS_OK then exit function
 	n = fd.filesize
-	if n = 0 or n > CERT_MAX then
+	if n < 4 or n > CERT_MAX then
 		fd.close()
 		exit function
 	end if
 	fd.setpointer(1)
 	i = 0
 	s = fd.getdata(255)
-	while len(s) > 0
+	while len(s) > 0 and i < n
 		for j = 1 to len(s)
-			ca_arr(i) = asc(mid(s, j, 1))
+			if i < CERT_MAX then ca_arr(i) = asc(mid(s, j, 1))
 			i = i + 1
 		next j
 		s = fd.getdata(255)
 	wend
 	fd.close()
 	if i <> n then exit function
+	if ca_arr(0) <> &h30 then exit function
+	if der_len(ca_arr(1), ca_arr(2), ca_arr(3)) <> n then exit function
 	ca_len = n
 	cert_load = YES
 end function
 
 '-------------------------------------------------------------------
-'one DER object (a certificate starts with SEQUENCE, 30h) whose length field matches the file size exactly
-function file_is_der(byref fname as string) as no_yes
-	dim s as string(4)
-	dim total, n as word
-	file_is_der = NO
-	fd.filenum = 0
-	if fd.open(fname) <> PL_FD_STATUS_OK then exit function
-	n = fd.filesize
-	fd.setpointer(1)
-	s = fd.getdata(4)
-	fd.close()
-	if len(s) < 4 or asc(left(s, 1)) <> &h30 then exit function
-	select case asc(mid(s, 2, 1))
-	case &h81:
-		total = 3 + asc(mid(s, 3, 1))
-	case &h82:
-		total = 4 + asc(mid(s, 3, 1)) * 256 + asc(mid(s, 4, 1))
-	case else:
-		if asc(mid(s, 2, 1)) >= &h80 then exit function
-		total = 2 + asc(mid(s, 2, 1))
-	end select
-	if total = n then file_is_der = YES
-end function
-
-'-------------------------------------------------------------------
-function same_as_current(byref fname as string) as no_yes
+'writes new_arr to FD_NEW
+function new_to_disk() as no_yes
 	dim s as string
-	dim i, j as word
-	same_as_current = NO
+	dim i as word
+	new_to_disk = NO
+	fd.delete(FD_NEW)
+	if fd.create(FD_NEW) <> PL_FD_STATUS_OK then exit function
 	fd.filenum = 0
-	if fd.open(fname) <> PL_FD_STATUS_OK then exit function
-	if fd.filesize <> ca_len then
-		fd.close()
-		exit function
-	end if
-	fd.setpointer(1)
-	i = 0
-	s = fd.getdata(255)
-	while len(s) > 0
-		for j = 1 to len(s)
-			if ca_arr(i) <> asc(mid(s, j, 1)) then
+	if fd.open(FD_NEW) <> PL_FD_STATUS_OK then exit function
+	s = ""
+	for i = 0 to new_len - 1
+		s = s + chr(new_arr(i))
+		if len(s) = 255 or i = new_len - 1 then
+			if fd.setdata(s) <> PL_FD_STATUS_OK then
 				fd.close()
+				fd.delete(FD_NEW)
 				exit function
 			end if
-			i = i + 1
-		next j
-		s = fd.getdata(255)
-	wend
+			s = ""
+		end if
+	next i
 	fd.close()
-	same_as_current = YES
+	new_to_disk = YES
 end function
 
 '-------------------------------------------------------------------
@@ -262,19 +303,13 @@ sub check_start()
 	end if
 	sock.tlsdeinit()
 	if sock.tlsinitfromarray(ca_arr, ca_len) <> PL_TLS_SUCCESS then
-		check_fail("certificate not accepted by TLS")
-		exit sub
-	end if
-	'the download goes into a separate file; the current one is not touched until the new one is checked
-	fd.delete(FD_NEW)
-	if fd.create(FD_NEW) <> PL_FD_STATUS_OK then
-		check_fail("cannot create " + FD_NEW)
+		sys.debugprint("certificate check: TLS does not accept the certificate" + chr(13) + chr(10))
+		handshake_failed()
 		exit sub
 	end if
 	new_len = 0
 	tail = ""
-	got_status = NO
-	http_ok = NO
+	status = ""
 	wait_ticks = 0
 	state = ST_CONNECTING
 	sock.connect()
@@ -286,21 +321,29 @@ sub on_sock_event(newstate as pl_sock_state, newstatesimple as pl_sock_state_sim
 	if sock.num <> UPD_SOCK or state = ST_IDLE then exit sub
 	select case newstate
 	case PL_SST_EST_AOPENED:
-		if sock.tlshandshake(SERVER_HOST) <> PL_TLS_SUCCESS then check_fail("handshake not started")
+		if sock.tlshandshake(SERVER_HOST) <> PL_TLS_SUCCESS then
+			handshake_failed()
+			exit sub
+		end if
 	case PL_SST_EST_TLS:
 		'the server proved it holds a certificate signed by our CA: ask for the CA file
 		state = ST_HEADERS
 		sock.tlssetdata("GET " + CA_URL_PATH + " HTTP/1.0" + chr(13) + chr(10) + "Host: " + SERVER_HOST + chr(13) + chr(10) + "Connection: close" + chr(13) + chr(10) + chr(13) + chr(10))
 		sock.send()
+	case PL_SST_EST_TLS_FAILED:
+		'wrong certificate, name or date
+		handshake_failed()
+		exit sub
 	end select
 	if newstatesimple = PL_SSTS_CLOSED then
 		s = sock.tlsgetdata(250)
-		while len(s) > 0
+		while len(s) > 0 and state <> ST_IDLE
 			take_data(s)
 			s = sock.tlsgetdata(250)
 		wend
+		if state = ST_IDLE then exit sub		'take_data has already failed the check
 		if state = ST_CONNECTING then
-			handshake_failed()
+			handshake_failed()				'closed before TLS: certificate problem or the server is down
 		else
 			check_finish()
 		end if
@@ -308,10 +351,9 @@ sub on_sock_event(newstate as pl_sock_state, newstatesimple as pl_sock_state_sim
 end sub
 
 '-------------------------------------------------------------------
-'no TLS session: wrong certificate, name or date, or the server is down
+'no TLS session with the current certificate: try the previous one once, if there is one
 sub handshake_failed()
 	if using_old = NO and file_exists(FD_OLD) = YES then
-		'the server may still use a certificate signed by the previous CA
 		if cert_load(FD_OLD) = YES then
 			using_old = YES
 			state = ST_IDLE
@@ -323,6 +365,7 @@ sub handshake_failed()
 			retry_old = YES			'started from on_sys_timer, when the socket is surely closed
 			exit sub
 		end if
+		done = cert_load(FD_CA)
 	end if
 	check_fail("handshake failed")
 end sub
@@ -332,27 +375,23 @@ sub on_sock_data_arrival()
 	dim s as string
 	if sock.num <> UPD_SOCK or state < ST_HEADERS then exit sub
 	s = sock.tlsgetdata(250)
-	while len(s) > 0
+	while len(s) > 0 and state <> ST_IDLE
 		take_data(s)
 		s = sock.tlsgetdata(250)
 	wend
 end sub
 
 '-------------------------------------------------------------------
-'status line and headers are skipped (only "200" matters), the body goes to FD_NEW
+'the status line is kept (first 12 characters), headers are skipped, the body goes to new_arr
 sub take_data(byref s as string)
 	dim buf as string
 	dim p as byte
 	if state = ST_BODY then
-		write_body(s)
+		body_add(s)
 		exit sub
 	end if
 	if state <> ST_HEADERS then exit sub
-	if got_status = NO then
-		'"HTTP/1.1 200 OK": the code is at position 10
-		got_status = YES
-		if mid(s, 10, 3) = "200" then http_ok = YES
-	end if
+	if len(status) < 12 then status = status + left(s, 12 - len(status))
 	buf = tail + s
 	p = instr(1, buf, chr(13) + chr(10) + chr(13) + chr(10), 1)
 	if p = 0 then
@@ -362,30 +401,28 @@ sub take_data(byref s as string)
 	state = ST_BODY
 	if p + 4 <= len(buf) then
 		buf = mid(buf, p + 4, len(buf) - p - 3)
-		write_body(buf)
+		body_add(buf)
 	end if
 end sub
 
 '-------------------------------------------------------------------
-sub write_body(byref s as string)
+sub body_add(byref s as string)
+	dim j as byte
 	if new_len + len(s) > CERT_MAX then
 		check_fail("file larger than " + str(CERT_MAX) + " bytes")
 		exit sub
 	end if
-	fd.filenum = 0
-	if fd.open(FD_NEW) <> PL_FD_STATUS_OK then
-		check_fail("cannot open " + FD_NEW)
-		exit sub
-	end if
-	fd.setpointer(new_len + 1)
-	fd.setdata(s)
-	fd.close()
-	new_len = new_len + len(s)
+	for j = 1 to len(s)
+		new_arr(new_len) = asc(mid(s, j, 1))
+		new_len = new_len + 1
+	next j
 end sub
 
 '-------------------------------------------------------------------
 sub check_finish()
 	dim was_old as no_yes
+	dim i as word
+	dim same as no_yes
 	was_old = using_old
 	state = ST_IDLE
 	using_old = NO
@@ -396,38 +433,68 @@ sub check_finish()
 		'a session with the current CA worked: the previous one is no longer needed
 		fd.delete(FD_OLD)
 	end if
-	if http_ok = NO or new_len = 0 then
-		fd.delete(FD_NEW)
-		if was_old = YES then done = cert_load(FD_CA)
-		sys.debugprint("certificate: the server has no file " + CA_URL_PATH + chr(13) + chr(10))
+	if was_old = YES then done = cert_load(FD_CA)		'back to the current certificate
+	if mid(status, 10, 3) <> "200" or new_len = 0 then
+		sys.debugprint("certificate: no file " + CA_URL_PATH + ", server answered: " + status + chr(13) + chr(10))
 		pat.play("R-", PL_PAT_CANINT)
 		exit sub
 	end if
-	if file_is_der(FD_NEW) = NO then
-		fd.delete(FD_NEW)
-		if was_old = YES then done = cert_load(FD_CA)
+	if new_len < 4 or new_arr(0) <> &h30 or der_len(new_arr(1), new_arr(2), new_arr(3)) <> new_len then
 		sys.debugprint("certificate: downloaded file is not one DER certificate - ignored" + chr(13) + chr(10))
 		pat.play("R-", PL_PAT_CANINT)
 		exit sub
 	end if
-	if was_old = YES then done = cert_load(FD_CA)		'compare with the current one, not the fallback
-	if same_as_current(FD_NEW) = YES then
-		fd.delete(FD_NEW)
+	same = NO
+	if new_len = ca_len then
+		same = YES
+		for i = 0 to new_len - 1
+			if new_arr(i) <> ca_arr(i) then same = NO
+		next i
+	end if
+	if same = YES then
 		sys.debugprint("certificate: up to date" + chr(13) + chr(10))
 		exit sub
 	end if
-	'swap through a backup: current -> .bak, new -> current, .bak -> .old (the fallback)
-	fd.delete(FD_OLD)
-	if fd.rename(FD_CA, FD_BAK) <> PL_FD_STATUS_OK then
-		check_fail("swap failed (1)")
+	'TLS must accept the new file before it replaces anything
+	sock.num = UPD_SOCK
+	sock.tlsdeinit()
+	if sock.tlsinitfromarray(new_arr, new_len) <> PL_TLS_SUCCESS then
+		sock.tlsdeinit()
+		sys.debugprint("certificate: TLS does not accept the downloaded file - ignored" + chr(13) + chr(10))
+		pat.play("R-", PL_PAT_CANINT)
 		exit sub
 	end if
-	if fd.rename(FD_NEW, FD_CA) <> PL_FD_STATUS_OK then
-		fd.rename(FD_BAK, FD_CA)
-		check_fail("swap failed (2)")
+	sock.tlsdeinit()
+	if new_to_disk() = NO then
+		check_fail("cannot write " + FD_NEW)
 		exit sub
 	end if
-	fd.rename(FD_BAK, FD_OLD)
+	if was_old = NO then
+		'current -> .bak, new -> current, .bak -> .old (the fallback)
+		fd.delete(FD_OLD)
+		if fd.rename(FD_CA, FD_BAK) <> PL_FD_STATUS_OK then
+			check_fail("swap failed (1)")
+			exit sub
+		end if
+		if fd.rename(FD_NEW, FD_CA) <> PL_FD_STATUS_OK then
+			fd.rename(FD_BAK, FD_CA)
+			check_fail("swap failed (2)")
+			exit sub
+		end if
+		fd.rename(FD_BAK, FD_OLD)
+	else
+		'this session was checked with the fallback: it stays, the current certificate that did not work is dropped
+		if fd.rename(FD_CA, FD_DRP) <> PL_FD_STATUS_OK then
+			check_fail("swap failed (1)")
+			exit sub
+		end if
+		if fd.rename(FD_NEW, FD_CA) <> PL_FD_STATUS_OK then
+			fd.rename(FD_DRP, FD_CA)
+			check_fail("swap failed (2)")
+			exit sub
+		end if
+		fd.delete(FD_DRP)
+	end if
 	if cert_load(FD_CA) = NO then
 		check_fail("new certificate does not load")
 		exit sub

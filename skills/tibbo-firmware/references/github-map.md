@@ -39,7 +39,8 @@ Clone works with `git clone --depth 1 https://github.com/tibbotech/<repo>`.
   `tios-wm2000-4_03_08.bin`, `tios-ws1102-4_03_08.bin`, `tios-EM510W-3_80_26.bin`, 3.60/3.70 images for DS110x,
   EM1000, EM1202/1206, TPP2/TPP3 G1; `TPP2W(G2)`/`TPP3W(G2)-tios-4.02.00-WA2000-00.02.27.tcu` - TiOS 4.02.00 together
   with the WA2000 Wi-Fi module firmware 00.02.27. The newest TiOS per platform is in platforms.md.
-- `monitor/`: `monitor_upgrader_v2xx_to_300b_{em2000w,tpp2g2,tpp3g2}.bin` - upgrade of the monitor (loader) from
+- `monitor/`: `monitor_upgrader_v2xx_to_300b_em2000w_d4b9099487.bin`, `..._tpp2g2_99cc482154.bin`,
+  `..._tpp3g2_81f4a977ae.bin` - upgrade of the monitor (loader) from
   2.xx to 3.00b for EM2000W, TPP2(G2), TPP3(G2). Tibbo publishes no notes here on what 3.00 changes.
 - **A monitor or TiOS upgrade is never done without the user's explicit consent** (a failed monitor upgrade can leave
   the device unbootable): give the file name and Tibbo's instruction, and recommend asking Tibbo support first.

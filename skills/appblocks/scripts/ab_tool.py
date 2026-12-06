@@ -170,11 +170,12 @@ def summary(d):
     groups = {f["settings"]["ID"]: f["settings"].get("DISPLAY_NAME") for f in F if f["id"] == "node_group"}
     print(f"\nЛогика: узлов {len(nodes)}, связей {len(links)}, групп {len(groups)}: {', '.join(groups.values())}")
     print("Типы узлов:", dict(collections.Counter(f["id"][5:] for f in nodes)))
-    if d.get("featureFlags"):
-        for fl in d["featureFlags"]:
-            print(f"Флаг «{fl['name']}» ({'вкл' if fl.get('enabled') else 'выкл'}): управляет {len(d.get('featureFlagMap', {}).get(fl['id'], []))} элементами")
+    if flags_of(d):
+        for fl in flags_of(d):
+            print(f"Флаг «{fl.get('name')}» ({'вкл' if flag_on(fl.get('enabled')) else 'выкл'}): управляет "
+                  f"{len((d.get('featureFlagMap') or {}).get(fl['id']) or [])} элементами")
     for label, vf in variants(d)[1:]:
-        tb = sorted((int(f["settings"].get("SOCKET") or 0), f["settings"].get("TIBBIT")) for f in vf if f["id"].startswith("tibbit_"))
+        tb = sorted((socket_num(f["settings"].get("SOCKET")), f["settings"].get("TIBBIT")) for f in vf if f["id"].startswith("tibbit_"))
         print(f"{label[0].upper() + label[1:]}: " + " ".join(f"S{s}:#{t}" for s, t in tb))
     # event chains
     print("\nЦепочки (от событий):")
@@ -300,26 +301,47 @@ def load_registry():
 # skus: [{name, partNumber, flags: {flag id: bool}}] - product variants. Alternative Tibbits for one socket sit under
 # different flags. A SKU lists only some flags; a flag it leaves out counts as on (the only reading under which all
 # five SKUs of ModbusMQTTGateway make sense; not documented by Tibbo).
-def flag_state(d, sku=None):
-    base = {fl["id"]: bool(fl.get("enabled")) for fl in d.get("featureFlags") or []}
+def flag_on(v):
+    """featureFlags[].enabled / skus[].flags[...] as a bool ("false", "0" and "" written as strings count as off)."""
+    return v.strip().lower() not in ("", "0", "false", "no", "off") if isinstance(v, str) else bool(v)
+
+
+def flags_of(d):
+    return [fl for fl in (d.get("featureFlags") or []) if isinstance(fl, dict) and fl.get("id")]
+
+
+def flag_state(d, sku=None, all_on=False):
+    base = {fl["id"]: (True if all_on else flag_on(fl.get("enabled"))) for fl in flags_of(d)}
     if sku is None:
         return base
     fl = sku.get("flags") or {}
-    return {k: bool(fl.get(k, True)) for k in base}
+    return {k: flag_on(fl.get(k, True)) for k in base}
 
 
 def variant_features(d, state):
-    gate = {x: fid for fid, xs in (d.get("featureFlagMap") or {}).items() for x in xs}
-    return [f for f in d["features"] if state.get(gate.get(f["settings"].get("ID")), True)]
+    """An element listed under several flags exists only while all of them are on."""
+    gate = collections.defaultdict(list)
+    for fid, xs in (d.get("featureFlagMap") or {}).items():
+        for x in xs or []:
+            gate[x].append(fid)
+    return [f for f in d["features"] if all(state.get(fid, True) for fid in gate.get(f["settings"].get("ID"), []))]
 
 
 def variants(d):
-    """[(label, features)]: label None = the state the editor shows now, then one entry per SKU."""
+    """[(label, features)]: label None = the state the editor shows now, then one entry per SKU. A project with flags
+    but without SKUs also gets "all flags on" (the editor lets a user switch them on together)."""
     out = [(None, variant_features(d, flag_state(d)))]
     for sku in d.get("skus") or []:
         out.append((f"вариант «{sku.get('name')}» ({sku.get('partNumber') or 'без артикула'})",
                     variant_features(d, flag_state(d, sku))))
+    if flags_of(d) and not d.get("skus") and not all(flag_state(d).values()):
+        out.append(("если включить все флаги", variant_features(d, flag_state(d, all_on=True))))
     return out
+
+
+def socket_num(v):
+    m = re.search(r"\d+", str(v or ""))
+    return int(m.group()) if m else 0
 
 
 def custom_defs(d):
@@ -361,11 +383,11 @@ def feature_env_warns(F, device, runtime, reg):
 def check_custom_node(f, cdef, ids, present, runtime, errs, warns):
     """A block defined in the project itself: its runtimes, dependencies and links to project items."""
     k, s = f["id"], f["settings"]
-    rts = [r for r in str(cdef.get("RUNTIMES") or "").split(",") if r]
+    rts = [r.strip() for r in str(cdef.get("RUNTIMES") or "").split(",") if r.strip()]
     if rts and runtime not in rts:
         errs.append(f"узел {k} {s.get('ID')}: свой блок проекта «{cdef.get('NAME')}» написан для {', '.join(rts)}, "
                     f"а проект на {runtime}")
-    for dep in [x for x in str(cdef.get("DEPENDENCIES") or "").split(",") if x]:
+    for dep in [x.strip() for x in str(cdef.get("DEPENDENCIES") or "").split(",") if x.strip()]:
         if dep not in present:
             warns.append(f"узел {k} {s.get('ID')}: своему блоку «{cdef.get('NAME')}» нужна {dep}, её нет в проекте")
     for it in cdef.get("SETTINGS") or []:
@@ -408,6 +430,8 @@ def check_registry(d, errs, warns, reg=None):
         if not k.startswith(NODE_PREFIX) or k == "node_link":
             continue
         if k in custom:
+            if k in N:
+                warns.append(f"custom_features: свой блок {k} назван как встроенный блок редактора - проверь, какой из них в проекте")
             check_custom_node(f, custom[k], ids, present, runtime, errs, warns)
             continue
         v = N.get(k)
@@ -802,33 +826,43 @@ def check(d):
         for f in vf:
             if f["id"].startswith("tibbit_"):
                 socks[f["settings"].get("SOCKET")].append("#" + str(f["settings"].get("TIBBIT")))
-        for sck, lst in sorted(socks.items(), key=lambda x: int(x[0] or 0)):
+        for sck, lst in sorted(socks.items(), key=lambda x: socket_num(x[0])):
             if len(lst) > 1 and (sck, tuple(lst)) not in seen:
                 seen.add((sck, tuple(lst)))
-                errs.append(f"{label + ': ' if label else ''}в сокет S{sck} поставлено {len(lst)} Tibbit ({', '.join(lst)})"
-                            + ("" if d.get("featureFlags") else "") )
+                msg = f"{label + ': ' if label else ''}в сокет S{sck} поставлено {len(lst)} Tibbit ({', '.join(lst)})"
+                # flags without SKUs: the editor state is what is built; "all on" is only a possibility
+                (warns if label == "если включить все флаги" else errs).append(msg)
     check_panels_and_refs(d, ids, errs, warns)
     check_registry(d, errs, warns)
     check_codegen(d, errs, warns)
     check_compile_pitfalls(d, errs, warns)
     check_runtime_limits(d, errs, warns)
     check_event_params(d, ids, warns)
-    base_hw = []
+    hw_where = collections.OrderedDict()          # one line per warning, with the variants it shows up in
     for label, vf in var:
         hw = []
         check_hardware(dict(d, features=vf), hw)
-        if label is None:
-            base_hw = hw
-            warns.extend(hw)
+        for w in hw:
+            hw_where.setdefault(w, []).append(label)
+    for w, labels in hw_where.items():
+        if None in labels:
+            warns.append(w)
         else:
-            warns.extend(f"{label}: {w}" for w in hw if w not in base_hw)
-    for fl in d.get("featureFlags", []):
-        for x in d.get("featureFlagMap", {}).get(fl["id"], []):
+            warns.append("; ".join(labels) + ": " + w)
+    flag_ids = {fl["id"] for fl in flags_of(d)}
+    for fl in flags_of(d):
+        for x in (d.get("featureFlagMap") or {}).get(fl["id"], []) or []:
             if x not in ids:
-                errs.append(f"флаг «{fl['name']}»: элемент {x} не найден")
+                errs.append(f"флаг «{fl.get('name')}»: элемент {x} не найден")
+    for fid in (d.get("featureFlagMap") or {}):
+        if fid not in flag_ids:
+            errs.append(f"featureFlagMap: флага {fid} нет в featureFlags")
+    for fl in d.get("featureFlags") or []:
+        if not isinstance(fl, dict) or not fl.get("id"):
+            errs.append(f"featureFlags: флаг без id: {fl!r}"[:200])
     for sku in d.get("skus") or []:
         for x in (sku.get("flags") or {}):
-            if x not in {fl["id"] for fl in d.get("featureFlags") or []}:
+            if x not in flag_ids:
                 errs.append(f"вариант «{sku.get('name')}»: флаг {x} не существует")
     for e in errs:
         print("[ОШИБКА]", e)
@@ -844,7 +878,7 @@ def pick_variant(d, sku=None):
     if not sku:
         return variant_features(d, flag_state(d))
     for s in d.get("skus") or []:
-        if sku.lower() in (str(s.get("name", "")).lower(), str(s.get("partNumber", "")).lower()):
+        if sku.lower() in (str(s.get("name") or "").lower(), str(s.get("partNumber") or "").lower()):
             return variant_features(d, flag_state(d, s))
     names = ", ".join(f"{s.get('partNumber')} ({s.get('name')})" for s in d.get("skus") or []) or "в проекте вариантов нет"
     raise SystemExit(f"вариант {sku!r} не найден; есть: {names}")

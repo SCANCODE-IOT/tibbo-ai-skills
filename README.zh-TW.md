@@ -4,7 +4,7 @@
 
 **讓 AI 代理會寫 Tibbo 韌體、會看 AppBlocks 專案的技能包。**
 
-寫 Tibbo BASIC 韌體並做程式審查、挑選 Tibbit 並檢查 TPS 的 5 V 電源預算、
+寫 Tibbo BASIC 韌體並做程式碼審查、挑選 Tibbit 並檢查 TPS 的 5 V 電源預算、
 閱讀、修改與產生 AppBlocks 專案。答案依據 Tibbo 的實際 API 資料，不靠猜。
 
 Claude · ChatGPT / Codex · Gemini · Kimi · DeepSeek · GLM
@@ -25,7 +25,7 @@ Claude · ChatGPT / Codex · Gemini · Kimi · DeepSeek · GLM
 
 Tibbo 裝置跑的是 TiOS：事件驅動的作業系統，有自己的 BASIC 方言、靜態記憶體、用 `sock.num`、`ser.num`
 選擇通道的寫法，以及 60 多個函式庫。函式庫的每個回呼函式和 `*_proc_*` 都要接上，否則它什麼都不做，也不會報錯。
-選 Tibbit 也有不少陷阱：插槽形狀、UART 與中斷線、有些電源 Tibbit 只吃 9–18 V、ADC 需要 ±15 V。
+選 Tibbit 也有不少陷阱：插槽形狀、UART 與中斷線、有些電源 Tibbit 的輸入範圍只有 9–18 V、ADC 需要 ±15 V。
 
 一般的 AI 模型對這些所知不多，常會編出不存在的 API 名稱。這兩個技能把精確的參考資料、工作規則和離線檢查工具交給模型，
 讓它的答案可以驗證，而不是只能相信。技能採用開放的 [Agent Skills](https://agentskills.io) 格式，
@@ -38,7 +38,7 @@ Tibbo 裝置跑的是 TiOS：事件驅動的作業系統，有自己的 BASIC �
 | 技能 | AI 可以做什麼 |
 |---|---|
 | [**tibbo-firmware**](skills/tibbo-firmware/) | 為 TiOS（TPP2/TPP3、DS、EM、WM、WS 系列）撰寫、審查、除錯 Tibbo BASIC / Tibbo C 韌體；從產生器或 23 個現成程式開始（`tibbo_new.py`、`recipes/`，其中一個示範如何透過網路更換 TLS 根憑證）；依照你的平台檢查 API 是否正確（`tibbo_lint.py`），並**用 Tibbo 自己的編譯器編譯**（`tibbo_build.py`）；在網路上找裝置、不開 TIDE 上傳韌體（`tibbo_device.py`，實驗性）；依需求挑選 Tibbit、排進 TPS 插槽，檢查訊號線、UART/中斷、接頭、PoE 與 +5 V 電源預算；畫出電路板與韌體狀態圖。也涵蓋 Linux 板 LTPP3(G2) 的 Tibbit、電源、插槽與入門。 |
-| [**appblocks**](skills/appblocks/) | 說明、審查、修改與產生 [AppBlocks](https://appblocks.io) 專案（匯出的 JSON）；畫出邏輯流程圖；透過 `tibbo-firmware` 檢查硬體；從 6 個 TiOS 現成專案開始；用 Tibbo 的 TIDE 編譯器編譯產生的韌體；設定自己的 MQTT broker；操作 AppBlocks Cloud API（專案、裝置、OTA、workflow），任何寫入前都先確認；說明 Tibbo 正在導入的 **Zephyr**（何時比 TiOS 合適、TPP2 上已經能跑什麼、如何轉換專案）；在 appblocks.io 的 79 個專案中找現成範例；優先推薦 Tibbo 的現成產品（Modbus → MQTT 與 Modbus ↔ SNMP 閘道器、附 LCD 的 Modbus TCP → RTU 閘道器、e-mail 警報通知），並檢查有多個料號的專案（每個版本的每個插槽只能有一個 Tibbit）。 |
+| [**appblocks**](skills/appblocks/) | 說明、審查、修改與產生 [AppBlocks](https://appblocks.io) 專案（匯出的 JSON）；畫出邏輯流程圖；透過 `tibbo-firmware` 檢查硬體；從 6 個 TiOS 現成專案開始；用 Tibbo 的 TIDE 編譯器編譯產生的韌體；設定自己的 MQTT broker；操作 AppBlocks Cloud API（專案、裝置、OTA、workflow），任何寫入前都先確認；說明 Tibbo 正在導入的 **Zephyr**（何時比 TiOS 合適、TPP2 上已經能跑什麼、如何轉換專案）；在 appblocks.io 的 79 個專案中找現成範例；優先推薦 Tibbo 的現成產品（Modbus → MQTT 與 Modbus ↔ SNMP 閘道器、附 LCD 的 Modbus TCP → RTU 閘道器、e-mail 警報通知），並檢查有多個料號的專案（每個料號的每個插槽只能有一個 Tibbit）。 |
 
 兩個技能要一起安裝：AppBlocks 專案的硬體由 `tibbo-firmware` 的 TPS 檢查器驗證，
 AppBlocks 為 TiOS 產生的韌體也用 `tibbo-firmware` 的檢查清單審查。
@@ -56,7 +56,7 @@ AppBlocks 為 TiOS 產生的韌體也用 `tibbo-firmware` 的檢查清單審查�
 </td>
 <td width="50%" valign="top">
 
-**錯誤直接編號標在板上**：插錯插槽、24 V 接到只吃 9–18 V 的電源、少了接頭。
+**錯誤直接編號標在板上**：插錯插槽、24 V 接到輸入範圍只有 9–18 V 的電源、少了接頭。
 
 <img src="docs/images/tps-board-error.svg" alt="標出錯誤編號的 TPS 組態" />
 
@@ -71,7 +71,7 @@ AppBlocks 為 TiOS 產生的韌體也用 `tibbo-firmware` 的檢查清單審查�
 | 你的 AI | 安裝方式 | 能自己執行檢查 |
 |---|---|---|
 | **Claude**：App、Claude Code、API | 技能（上傳 zip、plugin、資料夾） | 是 |
-| **ChatGPT / Codex**：Codex CLI、Codex IDE 擴充 | 技能資料夾 `~/.agents/skills` | 是 |
+| **ChatGPT / Codex**：Codex CLI、Codex IDE 擴充功能 | 技能資料夾 `~/.agents/skills` | 是 |
 | **Gemini**：Gemini CLI | 技能資料夾 | 是 |
 | **Kimi**：Kimi Code | 技能資料夾 | 是 |
 | **DeepSeek**：Deep Code、OpenCode、Claude Code | 技能資料夾 | 是 |
@@ -128,7 +128,7 @@ AppBlocks 為 TiOS 產生的韌體也用 `tibbo-firmware` 的檢查清單審查�
 ## 實測結果
 
 儲存庫內有 [19 個附自動檢查的測試任務](evals/README.md)：結果會用 Tibbo 的編譯器編譯，再用技能的工具檢查。
-2026 年 12 月 6 日，Claude Sonnet 5.5 加上技能：19 題全部通過，83 項檢查全部通過（詳見 [evals/RESULTS.md](evals/RESULTS.md)，俄文）。
+2026 年 12 月 6 日，Claude Sonnet 5.5 加上技能：19 題全部通過，83 項檢查全部通過（有一項檢查原本的比對規則沒有認出正確答案，放寬後重新判定；未調整前為 18 題、82 項。詳見 [evals/RESULTS.md](evals/RESULTS.md)，俄文）。
 這些檢查範圍有限（「能編譯、包含要求的內容」，不是「在裝置上能動」），其他代理尚未測過。
 
 ## 需求
@@ -150,7 +150,7 @@ python3 scripts/tibbo_build.py my_app
 參考資料整理自 [github.com/tibbotech](https://github.com/tibbotech)（TiOS API、平台檔、函式庫、Tibbit 目錄、範例，
 名稱與函式簽名自動擷取）、[docs.tibbo.com](https://docs.tibbo.com)（電源、插槽、PoE）與
 [appblocks.io](https://appblocks.io)（範例專案與編輯器的區塊目錄）。
-發現過時或錯誤的內容，歡迎[開 issue](https://github.com/scancode-iot/tibbo-ai-skills/issues)，中文或英文都可以。
+發現過時或錯誤的內容，歡迎[開 issue](https://github.com/scancode-iot/tibbo-ai-skills/issues)。
 
 ## 授權
 

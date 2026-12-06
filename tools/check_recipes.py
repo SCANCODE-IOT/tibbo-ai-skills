@@ -11,6 +11,8 @@ env = dict(os.environ, TIBBO_BASIC_HOME=sys.argv[1], TIDE_DIR="/nonexistent")
 cloud = "--cloud" in sys.argv
 only = [a for a in sys.argv[2:] if not a.startswith("--")]
 ok = bad = 0
+# names that exist only in Tibbo's current platform files: a build error about one of them is a skip, not a failure
+NEWER = list(json.load(open(os.path.join(SK, "data", "platform_api.json"), encoding="utf-8")).get("newer_only") or {})
 for name in sorted(os.listdir(R)):
     d = os.path.join(R, name)
     if not os.path.isdir(d) or (only and not any(o in name for o in only)):
@@ -43,7 +45,8 @@ for name in sorted(os.listdir(R)):
             print("  BUILD?", name, p, b.stdout[-200:]); bad += 1; continue
         if j["ok"]:
             ok += 1
-        elif newer and re.search(r"is not member|undeclared identifier", j["errors"][0]["message"]):
+        elif newer and re.search(r"is not member|undeclared identifier", j["errors"][0]["message"]) and any(
+                n.split(".")[-1] in j["errors"][0]["message"] for n in NEWER):
             print("  skip (needs current platform files: tibbo_build.py --setup-node --yes --latest-platforms)", name, p)
         else:
             bad += 1

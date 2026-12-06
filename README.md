@@ -199,7 +199,7 @@ compiler and checked by the skills' tools. First run (the first 14 tasks), 10 No
 Without the skills not one firmware project built. The checks are narrow ("builds and contains what was asked", not
 "works on the device"), and other agents have not been run yet: one command does it, see `evals/README.md`.
 Run of 16 November 2026 (skills 2.4, all 16 tasks): Sonnet 5.5 with the skills 16 of 16 (70 of 70 checks), without
-them 5 of 16 (39 of 70). Run of 6 December 2026 (skills 2.6, 19 tasks): with the skills 19 of 19 (83 of 83); the three
+them 5 of 16 (39 of 70). Run of 6 December 2026 (skills 2.6, 19 tasks): with the skills 19 of 19 (83 of 83; 18 of 19 before one check's pattern was widened to accept a correct answer); the three
 new tasks without the skills - 1 of 3 (5 of 13). Details: [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Repository layout

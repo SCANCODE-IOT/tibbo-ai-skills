@@ -342,8 +342,10 @@ def main():
                 notes.append("не для " + ", ".join(map(str, v["unsupportedDevices"]))[:120])
             if v.get("capabilities"):
                 notes.append("даёт: " + ", ".join(map(str, v["capabilities"])))
+            rts = v.get("runtimes")
             for rt, diff in (v.get("rt") or {}).items():
-                notes.append(f"{rt}: свои настройки")
+                if rts is None or rt in rts:       # no note for a runtime the item is not available in
+                    notes.append(f"{rt}: свои настройки")
             if kind == "features" and k in FEATURE_NOTES:
                 notes.append(FEATURE_NOTES[k])
             F.append(f"| `{k}` | {esc(v['name'])} | {fmt_set(v['set'], skip)} | {'; '.join(notes)} |")
