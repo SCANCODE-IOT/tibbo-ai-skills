@@ -1,9 +1,9 @@
 # Блоки логики AppBlocks: порты, параметры, настройки
 
-Снято из реестра редактора app.appblocks.io (2026-11-10): 177 типов блоков, из них 132 в палитре и 45 скрытых (служебные и устаревшие, встречаются в старых проектах).
+Снято из реестра редактора app.appblocks.io (2026-12-06): 182 типов блоков, из них 137 в палитре и 45 скрытых (служебные и устаревшие, встречаются в старых проектах).
 Машинная версия - `data/registry.json` (её использует `ab_tool.py check` и `ab_tool.py lookup`). Пересборка: `scripts/extract_registry.js` в браузере на app.appblocks.io, затем `scripts/build_registry.py`.
 
-**Среда исполнения.** Блоков только для Zephyr - 53 (по разделам палитры: Math - 10, Inputs & I/O - 9, Data & Storage - 7, Strings - 7, Network - 6, Control - 6, Display - 3, Camera - 3, Sound & LED - 2): в столбце «Особенности» у них стоит «только Zephyr». **В проект на TiOS их ставить нельзя** - генератор кода AppBlocks отвечает на такой проект ошибкой 500 без объяснений (проверено блоками Square Root и String Trim); `ab_tool.py check` находит это заранее. «нужно: X» - что должно быть у платы или в проекте (camera, touch, network, TPP ...).
+**Среда исполнения.** Блоков только для Zephyr - 58 (по разделам палитры: Math - 10, Inputs & I/O - 9, Network - 9, Data & Storage - 7, Strings - 7, Control - 6, Sound & LED - 4, Display - 3, Camera - 3): в столбце «Особенности» у них стоит «только Zephyr». **В проект на TiOS их ставить нельзя** - генератор кода AppBlocks отвечает на такой проект ошибкой 500 без объяснений (проверено блоками Square Root и String Trim); `ab_tool.py check` находит это заранее. «нужно: X» - что должно быть у платы или в проекте (camera, touch, network, TPP ...).
 
 Как читать: **Входы/Выходы** - `portId` для `node_link` (SOURCE_PORT/TARGET_PORT) и параметры, которые порт передаёт следующему блоку (`{{$имя}}`) или принимает в ARGUMENTS (TARGETPARAM). **Настройки** - поля `settings` узла: `ID`→ref - ID элемента этого типа (variable, timer, tbl_table…), [варианты] - допустимые значения (`значение=подпись`), =… - значение по умолчанию. Общие поля (ID, DISPLAY_NAME, X, Y, GROUP, INPUTS, OUTPUTS, ARGUMENTS) не повторяются. **ASYNC** - после блока параметры предыдущих блоков недоступны (editor.md §4). Feature - сервис, который должен быть включён в проекте.
 
@@ -142,8 +142,10 @@
 |---|---|---|---|---|---|---|
 | `node_pat` | LED Pattern | `pat.play`(patternstring:string) | `done` | `CANINT` [PL_PAT_NOINT=Cannot Interrupt\|PL_PAT_CANINT=Can Interrupt] =PL_PAT_CANINT |  |  |
 | `node_beep` | Buzzer Pattern | `beep.play`(patternstring:string) | `done` | `CANINT` [PL_PAT_NOINT=Cannot Interrupt\|PL_PAT_CANINT=Can Interrupt] =PL_PAT_CANINT; `FREQ` stringvariable =2700 |  | только TiOS, Zephyr; нужно: TPP |
-| `node_play_sound` | Play Audio File | `play_sound` | `done` | `FILEPATH` stringvariable =/SD:/; `LOOP` boolean =0; `VOLUME` number =100 (..100) |  | ASYNC; только Zephyr; нужно: audio_out |
+| `node_play_sound` | Play Audio File | `play_sound` | `done` | `SOURCE` [sound=Built-in sound\|file=File] =file; `SOUND`→sound; `FILEPATH` stringvariable =/lfs/; `FORMAT` [auto=Auto (from the file name)\|wav=WAV\|mp3=MP3] =auto; `LOOP` boolean =0; `VOLUME` number =100 (..100) |  | ASYNC; только Zephyr; нужно: audio_out |
 | `node_stop_sound` | Stop Audio | `stop_sound` | `done` | - |  | только Zephyr; нужно: audio_out |
+| `node_audio_play_buffer` | Play Audio Buffer | `play_buffer` | `queued`, `dropped` | `BUFFER`; `SAMPLE_RATE` [8000=8 kHz\|16000=16 kHz\|22050=22.05 kHz\|24000=24 kHz\|32000=32 kHz\|44100=44.1 kHz\|48000=48 kHz] =8000; `CHANNELS` [1=Mono\|2=Stereo (interleaved)] =1; `VOLUME` number =80 (..100) |  | только Zephyr; нужно: audio_out |
+| `node_audio_record` | Record Audio | `record_start`, `record_stop` | `audio`(audio:buffer, level:byte) | `SAMPLE_RATE` [8000=8 kHz\|16000=16 kHz\|22050=22.05 kHz\|24000=24 kHz\|32000=32 kHz\|44100=44.1 kHz\|48000=48 kHz] =8000; `CHUNK_MS` number =20 (5..100); `INPUT` [3=Microphone and line\|2=Microphone (MIC2)\|1=Line in (LINE1)] =3; `GAIN` number =24 (..59); `CHANNEL` [AUDIO_CAPTURE_MIX=Left and right mixed\|AUDIO_CAPTURE_LEFT=Left\|AUDIO_CAPTURE_RIGHT=Right] =AUDIO_CAPTURE_MIX; `DEBUG_PRINT` boolean =0 |  | ASYNC; только Zephyr; нужно: audio_in |
 | `node_tibbit_26_start` | Tibbit 26 Start | `tbt26_start_recording` | `done` | `TIBBIT`→tibbit_26 |  |  |
 | `node_tibbit_26_end` | Tibbit 26 End Recording | `tbt26_get_data` | `tibbit26_data`(data:string) | `TIBBIT`→tibbit_26 |  |  |
 | `node_tibbit_26_send` | Tibbit 26 Send | `tbt26_play_back`(data:string) | `done` | `TIBBIT`→tibbit_26 |  |  |
@@ -187,12 +189,15 @@
 | `node_socket_data_arrival` | On Socket Data Received | - | `sock_data_arrival`(data:string) | `SOCKET`→socket_connection | socket | только TiOS, Zephyr |
 | `node_socket_event` | On Socket Connection Event | - | `sock_connection_event`(ipaddress:string) | `SOCKET`→socket_connection; `EVENT_TYPE` [CONNECTED=Connected\|DISCONNECTED=Disconnected] =CONNECTED | socket | только TiOS, Zephyr |
 | `node_http_server_endpoint` | On HTTP Request | - | `http_requested`(data:string) | `ENDPOINT`→http_server_endpoint | httpserver | нужно: network |
+| `node_websocket_message` | On WebSocket Message | - | `ws_message`(data:string, message:buffer, client:byte, binary:boolean) | `ENDPOINT`→websocket_endpoint; `MESSAGES` [all=Text and binary\|text=Text only\|binary=Binary only] =all | httpserver | только Zephyr; нужно: network |
+| `node_websocket_event` | On WebSocket Connection | - | `ws_connection_event`(client:byte) | `ENDPOINT`→websocket_endpoint; `EVENT_TYPE` [CONNECTED=Connected\|DISCONNECTED=Disconnected] =CONNECTED | httpserver | только Zephyr; нужно: network |
 | `node_snmp_object_set` | On SNMP Object Set | - | `snmp_object_set`(value:string) | `OBJECT`→snmp_object | snmp_agent | только Zephyr |
 | `node_socket_connect` | Socket Connect | `connect` | `done` | `SOCKET`→socket_connection | socket | только TiOS, Zephyr |
 | `node_socket` | Socket Send | `sock_send` | `done` | `SOCKET`→socket_connection; `DATA` stringvariable |  |  |
 | `node_http` | HTTP Request | `http_request_start`(data:string) | `http_data_arrival`(data:string, bytes:buffer), `http_complete`, `http_error`(error_message:string) | `URL` stringvariable; `METHOD` [HTTP_GET=GET\|HTTP_HEAD=HEAD\|HTTP_POST=POST\|HTTP_PUT=PUT\|HTTP_DELETE=DELETE\|HTTP_PATCH=PATCH] =HTTP_GET; `BODY_BUFFER`; `HEADERS`→http_header; `CERTIFICATEFILE` file (..102400) | http | ASYNC; нужно: network |
 | `node_http_server_response` | HTTP Response | `http_response` | `done` | `STATUS_CODE` stringvariable =200; `RESPONSE_DATA` stringvariable | httpserver | нужно: network |
 | `node_http_respond_buffer` | Respond with Buffer | `respond_buffer` | `done` | `BUFFER` | httpserver | только Zephyr; нужно: network |
+| `node_websocket_send` | WebSocket Send | `ws_send` | `sent`, `not_sent` | `ENDPOINT`→websocket_endpoint; `TO` [all=All connected clients\|client=One client] =all; `CLIENT` stringvariable; `BUFFER`; `DATA` stringvariable; `DEBUG_PRINT` boolean =0 | httpserver | только Zephyr; нужно: network |
 | `node_snmp_set_value` | Set SNMP Object Value | `snmp_set_value` | `done` | `OBJECT`→snmp_object; `VALUE` stringvariable | snmp_agent | только Zephyr |
 | `node_snmp_get_value` | Get SNMP Object Value | `snmp_get_value` | `done`(value:string) | `OBJECT`→snmp_object | snmp_agent | только Zephyr |
 | `node_snmp_send_trap` | Send SNMP Trap | `snmp_send_trap` | `done` | `DESTINATION_IP` stringvariable; `PORT` number =162 (1..65535); `COMMUNITY` =public; `TRAP_OID` =1.3.6.1.4.1.0.0.1; `OBJECT`→snmp_object | snmp_agent | только Zephyr |
@@ -208,7 +213,7 @@
 | `node_azure` | Azure | - | `done` | - | azure | нужно: azure |
 | `node_azure_telemetry` | Azure Telemetry | `azure_pub` | `done` | `TELEMETRY_ID`; `TELEMETRY_VALUE` stringvariable | azure |  |
 | `node_azure_command` | Azure Command | - | `azure_cmd`(param:string) | `CMD`→azure_command | azure |  |
-| `node_cgg_telemetry` | AppBlocks Cloud Metric | `cgg_pub`(event_name:string, publish_data:string) | `done` | - | cgg | нужно: network |
+| `node_cgg_telemetry` | AppBlocks Cloud Metric | `cgg_pub`(event_name:string, publish_data:string) | `done` | `DELIVERY` [once=Send once\|stored=Keep until delivered] =once | cgg | нужно: network |
 
 ## Modbus
 

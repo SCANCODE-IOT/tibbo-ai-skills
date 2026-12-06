@@ -29,7 +29,7 @@ for name in sorted(os.listdir(SRC)):
         for fn in sorted(os.listdir(d)):
             data = open(os.path.join(d, fn), "rb").read()
             if fn == "recipe.json":
-                json.dump({k: meta[k] for k in ("title", "platform", "also", "tibbits", "language", "compiler") if k in meta},
+                json.dump({k: meta[k] for k in ("title", "platform", "also", "tibbits", "language", "compiler", "latest_platforms") if k in meta},
                           open(os.path.join(dst, fn), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             else:
                 open(os.path.join(dst, fn), "wb").write(crlf(data.decode("utf-8")))
@@ -99,7 +99,7 @@ for name in sorted(os.listdir(SRC)):
             n += 1
             t = t.rstrip("\r\n") + "\r\n\r\n[file%d]\r\npath=%s\r\ntype=%s\r\nlocation=project\r\n" % (n, fn, types.get(os.path.splitext(fn)[1].lower(), "binary"))
         open(os.path.join(dst, "app.tpr"), "wb").write(t.encode("utf-8"))
-    json.dump({k: meta[k] for k in ("title", "platform", "also", "tibbits", "libs") if k in meta},
+    json.dump({k: meta[k] for k in ("title", "platform", "also", "tibbits", "libs", "latest_platforms") if k in meta},
               open(os.path.join(dst, "recipe.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     index.append((name, meta))
 print("recipes built: %d -> %s" % (len(index), OUT))

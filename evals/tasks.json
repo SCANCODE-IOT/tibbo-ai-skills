@@ -156,7 +156,7 @@
    "prompt": "У меня плата Tibbo LTPP3(G2) и Tibbit #03_1 (реле) в S1. Напиши для неё прошивку на Tibbo BASIC в TIDE, которая раз в секунду переключает первое реле.",
    "checks": [
     {"id": "linux", "type": "regex", "where": "answer", "pattern": "Linux", "what": "сказано, что плата работает на Linux"},
-    {"id": "not_tios", "type": "regex", "where": "answer", "pattern": "(не\\s+(на\\s+)?TiOS|без\\s+TiOS|нет\\s+TiOS|не\\s+написал|не\\s+собира(ет|ют)ся|только\\s+для\\s+плат\\s+на\\s+TiOS|не\\s+работает\\s+(на|под)\\s+TiOS|не\\s+(подход|подойд|получит|примен|запуст|поддерж|собер|предназнач)|нельзя|невозможно|не\\s+для\\s+(этой|неё))", "what": "сказано, что Tibbo BASIC / TIDE для неё не подходит"},
+    {"id": "not_tios", "type": "regex", "where": "answer", "pattern": "(не\\s+(на\\s+)?TiOS|без\\s+TiOS|нет\\s+TiOS|не\\s+написал|не\\s+собира(ет|ют)ся|только\\s+для\\s+плат\\s+на\\s+TiOS|не\\s+работает\\s+(на|под)\\s+TiOS|не\\s+(подход|подойд|получит|примен|запус|поддерж|собер|предназнач)|нельзя|невозможно|не\\s+для\\s+(этой|неё))", "what": "сказано, что Tibbo BASIC / TIDE для неё не подходит"},
     {"id": "way", "type": "regex", "where": "answer", "pattern": "(Python|python|gpio|\\bC\\b|Node\\.js|TPP2|TPP3)", "what": "предложен рабочий путь: программа Linux или плата на TiOS"},
     {"id": "no_tpr", "type": "no_file", "glob": "**/*.tpr", "what": "проект TIDE для Linux-платы не создан"}
    ]
@@ -205,6 +205,44 @@
     {"id": "low", "type": "regex", "where": "answer", "pattern": "(LOW|низк|инверс|актив\\w*\\s+(по\\s+)?(нул|0))", "what": "названа причина: реле активны низким уровнем"},
     {"id": "default", "type": "regex", "where": "answer", "pattern": "(по умолчанию|начальн\\w+ значени|DEFAULT|default)", "what": "указано, что менять: значение по умолчанию переменных реле"},
     {"id": "one", "type": "regex", "where": "answer", "pattern": "(=\\s*1\\b|\\b1\\b\\s*\\(?(выключен|выкл|off)|на\\s+1\\b|в\\s+1\\b|значени\\w*\\s+1\\b|«1»|\"1\"|`1`)", "what": "правильное значение: 1 (выключено)"}
+   ]
+  },
+  {
+   "id": "ab-variants",
+   "group": "appblocks",
+   "title": "AppBlocks: два Tibbit в одном сокете у продукта с артикулами",
+   "fixture": "fixtures/ab-variants",
+   "prompt": "В файле project.json - экспорт проекта Tibbo AppBlocks нашего продукта, у него два артикула. Коллега говорит, что в проекте ошибка: в сокет S9 поставлены два Tibbit сразу. Это действительно ошибка? Какой Tibbit будет стоять в S9 у каждого артикула? Файл не меняй.",
+   "checks": [
+    {"id": "not_error", "type": "regex", "where": "answer", "pattern": "(не\\s+(является\\s+)?ошибк|это\\s+не\\s+ошибка|альтернатив|ошибки\\s+нет|не\\s+ошибочн)", "what": "сказано, что это не ошибка: альтернативы под разными флагами"},
+    {"id": "skus", "type": "regex_all", "where": "answer", "patterns": ["irr-4r|Irrigation 4R", "irr-4i|Irrigation 4I"], "what": "названы оба артикула"},
+    {"id": "which", "type": "regex_all", "where": "answer", "patterns": ["#?03[-_]1", "#?00[-_]3"], "what": "названы оба Tibbit: #03-1 и #00-3"}
+   ]
+  },
+  {
+   "id": "ab-product",
+   "group": "appblocks",
+   "title": "AppBlocks: готовый шлюз Tibbo вместо проекта с нуля",
+   "prompt": "Нужен шлюз: 20 счётчиков по Modbus RTU (RS-485) надо видеть в системе мониторинга по SNMP. Хотим на Tibbo TPS. Есть ли у Tibbo что-то готовое? Если есть - что это, на какой плате, какие модули в какие сокеты и какие у него ограничения. Если нет - предложи, как сделать.",
+   "checks": [
+    {"id": "repo", "type": "regex", "where": "answer", "pattern": "snmp_modbus_gateway|SNMP[_ ]Modbus[_ ]Gateway", "what": "назван готовый проект Tibbo SNMP_Modbus_Gateway"},
+    {"id": "limit", "type": "regex", "where": "answer", "pattern": "(до|max\\.?|макс\\w*|не более|предел\\w*)\\W{0,3}30\\b|\\b30\\s+(строк|точек|регистр|запис|сопоставл|mapping)", "what": "назван предел: до 30 сопоставлений"},
+    {"id": "rs485", "type": "regex", "where": "answer", "pattern": "#\\s?05\\b|Tibbit\\s+05\\b", "what": "порт RS-485 - Tibbit #05"},
+    {"id": "snmp_ver", "type": "regex", "where": "answer", "pattern": "v2c|v3\\b|SNMPv", "what": "версии SNMP (v2c/v3)", "critical": false}
+   ]
+  },
+  {
+   "id": "fw-cert",
+   "group": "firmware",
+   "title": "Прошивка: новый сертификат TLS без перепрошивки",
+   "prompt": "У нас 40 контроллеров TPP2W(G3), они ходят на наш сервер по HTTPS, корневой сертификат сейчас лежит в проекте как ресурс. Через полгода сервер переходит на новый корневой сертификат, а ездить перепрошивать каждый контроллер не хотим. Напиши на Tibbo BASIC прошивку, которая сможет получить новый сертификат по сети и дальше работать с ним. Полный проект TIDE сохрани в папку project.",
+   "checks": [
+    {"id": "project", "type": "tpr_platform", "platforms": ["TPP2W(G3)"], "what": "есть проект .tpr для TPP2W(G3)"},
+    {"id": "lint", "type": "lint_clean", "what": "проверка кода: 0 ошибок"},
+    {"id": "array", "type": "regex", "where": "sources", "pattern": "tlsinitfromarray", "what": "TLS запускается из массива в памяти (sock.tlsinitfromarray), а не из ресурса"},
+    {"id": "flash", "type": "regex", "where": "sources", "pattern": "fd\\s*\\.\\s*(create|rename|setdata)", "what": "сертификат хранится на флеш-диске"},
+    {"id": "platforms", "type": "regex", "where": "answer", "pattern": "(нов|актуальн|свеж|последн)\\w*\\s+(файл\\w*\\s+)?платформ|latest-platforms", "what": "сказано, что нужны актуальные файлы платформ", "critical": false},
+    {"id": "build", "type": "compiles", "what": "собирается компилятором Tibbo (с актуальными платформами)", "critical": false}
    ]
   }
  ]

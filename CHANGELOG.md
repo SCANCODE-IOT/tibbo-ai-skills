@@ -3,6 +3,60 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.6.0] - 2026-12-06
+
+**What Tibbo published in November and December 2026, and a checker that no longer rejects Tibbo's own projects.**
+
+### AppBlocks
+- **Ready-made Tibbo products** (`appblocks/references/tibbo-products.md`, new): four AppBlocks projects on Zephyr
+  from github.com/tibbotech with user guides - Modbus RTU -> MQTT gateway (for TPP2W(G3), five
+  part numbers: Ethernet, Wi-Fi, three cellular), Modbus <-> SNMP gateway (SNMP v2c/v3, up to 30 mappings, OID scheme),
+  Modbus TCP -> 4x RTU gateway with LCD, e-mail alarm notifier (16 inputs, reminders, recovery e-mail). Socket layout,
+  limits, defaults, and where Tibbo's own materials disagree (hardware tables of the guides, a modem in S9 that has no
+  UART, Wi-Fi module on G3). The skill now offers a ready product before writing one from scratch.
+- **`ab_tool.py check` understands product variants and a project's own blocks.** Tibbo's SNMP gateway gave 44 false
+  errors (its own blocks), the MQTT gateway one ("4 Tibbits in S9", part numbers); now 0. An element under several
+  flags exists only while all of them are on; a project with flags but no part numbers is also checked with all flags
+  on (a clash there is a warning); `"enabled": "false"` written as a string counts as off. Variants (`featureFlags`, `featureFlagMap`, `skus`): sockets
+  and connectors are checked for the editor's current state and for every part number; `summary` prints the layout of
+  each part number; `tps --sku <part>` passes one variant to the power check. Own blocks (`custom_features`,
+  `node_custom_*`): known to the checker, their runtime, dependencies and links to project items are checked.
+- **Editor registry refreshed** (snapshot 6 Dec 2026): 182 blocks (+5), 34 features (+3), 34 peripherals (+4). New, all
+  Zephyr only: WebSocket server endpoints and client, audio recording and buffer playback (Tibbit #48 now has an audio
+  input), built-in sounds, key matrix up to 8x8, DS18B20 on a 1-Wire bus, PWM input, TM1637 display, continuous-rotation
+  servo, "keep until delivered" for AppBlocks Cloud metrics. The editor moved to a new bundler: the registry is now
+  read through ES module imports (`build_registry.py` reads the new palette format).
+- `zephyr.md`: Tibbo already ships products on Zephyr (with the caveat that flashing your own Zephyr build into a TPS
+  is still not documented); runtime-only lists updated; 1-Wire on Zephyr via `w1` + `ds18b20`.
+- `format.md`: product variants and how Tibbo writes its own Zephyr blocks (code locations, Kconfig lines, shared code).
+
+### Firmware
+- **Recipe 23 - a new TLS root certificate without reflashing** (`recipes/23-tls-ca-update-pull`): the CA certificate
+  lives on the flash disk; once an hour the device downloads the CA file over HTTPS checked with the current one into
+  RAM and writes the flash only when the file differs, is one complete DER object and passes a trial TLS init; the
+  swap goes through a backup file (after a power cut at any step a working pair of files remains); the previous CA
+  stays as a fallback until the current one has worked once, so the order of the change on the server does not
+  matter; a long press of MD while running returns the firmware copy. Compiled for TPP2W(G3),
+  TPP3W(G3), EM3000W with Tibbo's current platform files (`sock.tlsinitfromarray`). Recipes can now be marked as needing
+  current platform files; the tests skip them on the default compiler instead of failing.
+- G3: TLS 1.3 on up to 10 connections; Tibbo's samples TLS_CER_RENEW_PULL / _PUSH (`project-and-libs.md` §7).
+- `github-map.md`: Tibbo's Downloads repository - TiOS images per device, TiOS 4.02.00 with WA2000 firmware for
+  TPP2/TPP3 G2, monitor upgraders 2.xx -> 3.00b (never without the user's consent); the new product repositories.
+- Recipes 21 and 22 now have sources in `tools/recipes_src` (rebuilding the recipes deleted them before).
+
+### Checks
+- Three new control tasks: two Tibbits in one socket of a product with part numbers, a ready Tibbo gateway instead of a
+  project from scratch, a certificate update without reflashing. Run of 6 December: with the skills 19 of 19 (18 of 19
+  until the pattern of one check was widened to accept a correct answer), the new tasks without the skills 1 of 3.
+- Three simulated users (a school caretaker, a commissioning engineer, an expert with 12 years of Tibbo) went through
+  the new features: 7, 6 and 6 of 10. Fixed from their notes: a purchase list follows the ready product's layout, the
+  30-point limit of the SNMP gateway explained, risks of the MQTT gateway on remote sites (log table in flash, no
+  remote management, CAT-M band), both 12 V and 24 V when the voltage decides, no claims about Zephyr beyond sources,
+  shorter answers for beginners.
+- An independent review (Claude Fable 5.2) of the whole release: three critical bugs in recipe 23 (the MD reset did
+  not work - MD at power-up starts the monitor; a failed download could delete the fallback certificate; no trial
+  TLS init before the swap) and 26 other findings, all fixed or answered.
+
 ## [2.5.2] - 2026-11-28
 
 - **AggreGate** (`tibbo-firmware/references/aggregate.md`, new): who is who (Tibbo Technology makes the hardware,

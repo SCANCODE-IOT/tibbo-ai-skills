@@ -3,7 +3,8 @@
 
   python3 ab_tool.py summary  project.json            # what is in the project: board, Tibbits, services, data, flows
   python3 ab_tool.py check    project.json            # structural + editor-registry checks (links, ports, refs, options, features) -> exit 1 on errors
-  python3 ab_tool.py tps      project.json [--vin 24] [--out cfg.json]  # hardware -> cfg for tibbo-firmware tps_check.py
+  python3 ab_tool.py tps      project.json [--vin 24] [--sku PART] [--out cfg.json]  # hardware -> cfg for tibbo-firmware tps_check.py
+                                                      # (project with product variants: --sku name or part number; default = editor state)
   python3 ab_tool.py flow     project.json out.svg    # flow (logic) diagram from node_* positions, links and groups
   python3 ab_tool.py ids      [N]                     # new IDs in AppBlocks style
   python3 ab_tool.py nodes    project.json            # catalogue of node types/ports used in this project
@@ -169,9 +170,13 @@ def summary(d):
     groups = {f["settings"]["ID"]: f["settings"].get("DISPLAY_NAME") for f in F if f["id"] == "node_group"}
     print(f"\nЛогика: узлов {len(nodes)}, связей {len(links)}, групп {len(groups)}: {', '.join(groups.values())}")
     print("Типы узлов:", dict(collections.Counter(f["id"][5:] for f in nodes)))
-    if d.get("featureFlags"):
-        for fl in d["featureFlags"]:
-            print(f"Флаг «{fl['name']}» ({'вкл' if fl.get('enabled') else 'выкл'}): управляет {len(d.get('featureFlagMap', {}).get(fl['id'], []))} элементами")
+    if flags_of(d):
+        for fl in flags_of(d):
+            print(f"Флаг «{fl.get('name')}» ({'вкл' if flag_on(fl.get('enabled')) else 'выкл'}): управляет "
+                  f"{len((d.get('featureFlagMap') or {}).get(fl['id']) or [])} элементами")
+    for label, vf in variants(d)[1:]:
+        tb = sorted((socket_num(f["settings"].get("SOCKET")), f["settings"].get("TIBBIT")) for f in vf if f["id"].startswith("tibbit_"))
+        print(f"{label[0].upper() + label[1:]}: " + " ".join(f"S{s}:#{t}" for s, t in tb))
     # event chains
     print("\nЦепочки (от событий):")
     for line in chains(d, ids)[:40]:
@@ -290,6 +295,113 @@ def load_registry():
         return None
 
 
+# ------------------------------------------------------------------ product variants (featureFlags + skus) and custom blocks
+# Seen in Tibbo's own projects (github.com/tibbotech, Nov-Dec 2026). featureFlags: [{id, name, enabled}] - enabled is
+# the state the editor shows now; featureFlagMap: {flag id: [feature/item IDs that exist only while the flag is on]};
+# skus: [{name, partNumber, flags: {flag id: bool}}] - product variants. Alternative Tibbits for one socket sit under
+# different flags. A SKU lists only some flags; a flag it leaves out counts as on (the only reading under which all
+# five SKUs of ModbusMQTTGateway make sense; not documented by Tibbo).
+def flag_on(v):
+    """featureFlags[].enabled / skus[].flags[...] as a bool ("false", "0" and "" written as strings count as off)."""
+    return v.strip().lower() not in ("", "0", "false", "no", "off") if isinstance(v, str) else bool(v)
+
+
+def flags_of(d):
+    return [fl for fl in (d.get("featureFlags") or []) if isinstance(fl, dict) and fl.get("id")]
+
+
+def flag_state(d, sku=None, all_on=False):
+    base = {fl["id"]: (True if all_on else flag_on(fl.get("enabled"))) for fl in flags_of(d)}
+    if sku is None:
+        return base
+    fl = sku.get("flags") or {}
+    return {k: flag_on(fl.get(k, True)) for k in base}
+
+
+def variant_features(d, state):
+    """An element listed under several flags exists only while all of them are on."""
+    gate = collections.defaultdict(list)
+    for fid, xs in (d.get("featureFlagMap") or {}).items():
+        for x in xs or []:
+            gate[x].append(fid)
+    return [f for f in d["features"] if all(state.get(fid, True) for fid in gate.get(f["settings"].get("ID"), []))]
+
+
+def variants(d):
+    """[(label, features)]: label None = the state the editor shows now, then one entry per SKU. A project with flags
+    but without SKUs also gets "all flags on" (the editor lets a user switch them on together)."""
+    out = [(None, variant_features(d, flag_state(d)))]
+    for sku in d.get("skus") or []:
+        out.append((f"вариант «{sku.get('name')}» ({sku.get('partNumber') or 'без артикула'})",
+                    variant_features(d, flag_state(d, sku))))
+    if flags_of(d) and not d.get("skus") and not all(flag_state(d).values()):
+        out.append(("если включить все флаги", variant_features(d, flag_state(d, all_on=True))))
+    return out
+
+
+def socket_num(v):
+    m = re.search(r"\d+", str(v or ""))
+    return int(m.group()) if m else 0
+
+
+def custom_defs(d):
+    """FEATURE_ID -> definition of the project's own blocks/services (feature custom_features, Plugins/Custom)."""
+    out = {}
+    for f in d["features"]:
+        if f["id"] == "custom_features":
+            for c in f["settings"].get("FEATURES") or []:
+                s = c.get("settings") or {}
+                if s.get("FEATURE_ID"):
+                    out[s["FEATURE_ID"]] = s
+    return out
+
+
+def feature_env_warns(F, device, runtime, reg):
+    """Features/libraries the editor offers only on other boards or in other runtimes."""
+    rt_name = {"tios": "TiOS", "zephyr": "Zephyr", "micropython": "MicroPython"}
+    only = lambda v: ", ".join(rt_name.get(r, r) for r in v["runtimes"]) or "ни в одной среде"
+    out = []
+    for f in F:
+        k, s = f["id"], f["settings"]
+        if k.startswith(NODE_PREFIX) and k != "node_link":
+            continue
+        if device and s.get("ENABLED", "1") != "0":
+            for kind in ("features", "peripherals", "libraries"):
+                v = (reg.get(kind) or {}).get(k)
+                if v and v.get("devices") and device not in v["devices"]:
+                    out.append(f"{k}: в редакторе доступен только для {', '.join(v['devices'])}, а плата проекта {device}")
+        if str(s.get("ENABLED", "1")) != "0":
+            for kind in ("features", "peripherals", "libraries", "items", "widgets"):
+                v = (reg.get(kind) or {}).get(k)
+                if v and v.get("runtimes") is not None and runtime not in v["runtimes"]:
+                    out.append(f"{k} ({v.get('name')}): по реестру редактора есть только в среде {only(v)}, "
+                               f"а проект на {rt_name.get(runtime, runtime)} - проверь вкладку Problems в редакторе")
+                    break
+    return out
+
+
+def check_custom_node(f, cdef, ids, present, runtime, errs, warns):
+    """A block defined in the project itself: its runtimes, dependencies and links to project items."""
+    k, s = f["id"], f["settings"]
+    rts = [r.strip() for r in str(cdef.get("RUNTIMES") or "").split(",") if r.strip()]
+    if rts and runtime not in rts:
+        errs.append(f"узел {k} {s.get('ID')}: свой блок проекта «{cdef.get('NAME')}» написан для {', '.join(rts)}, "
+                    f"а проект на {runtime}")
+    for dep in [x.strip() for x in str(cdef.get("DEPENDENCIES") or "").split(",") if x.strip()]:
+        if dep not in present:
+            warns.append(f"узел {k} {s.get('ID')}: своему блоку «{cdef.get('NAME')}» нужна {dep}, её нет в проекте")
+    for it in cdef.get("SETTINGS") or []:
+        st = it.get("settings") or {}
+        sid, val = st.get("SETTING_ID"), s.get(st.get("SETTING_ID"))
+        if st.get("TYPE") != "feature":       # value/option: plain text or {{$...}} - nothing to resolve
+            continue
+        if val and not REF.search(str(val)) and val not in ids:
+            errs.append(f"узел {k} {s.get('ID')}: {sid}={val} не найден (свой блок «{cdef.get('NAME')}», "
+                        f"ждёт {st.get('FEATURE_CAPABILITY') or 'элемент проекта'})")
+        elif not val and str(st.get("REQUIRED")) == "1":
+            warns.append(f"узел {k} {s.get('ID')}: в своём блоке «{cdef.get('NAME')}» не выбрано {st.get('NAME') or sid}")
+
+
 def check_registry(d, errs, warns, reg=None):
     """Node types, ports, option values, linked features, hidden blocks, board limits - against the editor registry."""
     reg = reg or load_registry()
@@ -304,25 +416,30 @@ def check_registry(d, errs, warns, reg=None):
     runtime = d.get("runtime") or "tios"
     rt_name = {"tios": "TiOS", "zephyr": "Zephyr", "micropython": "MicroPython"}
     only = lambda v: ", ".join(rt_name.get(r, r) for r in v["runtimes"]) or "ни в одной среде"
+    custom = custom_defs(d)
+    shadow = set()
+    ids = all_ids(d)
+    var = variants(d)
+    base = var[0][1]
+    warns.extend(feature_env_warns(base, device, runtime, reg))
+    base_ids = {id(f) for f in base}
+    for label, vf in var[1:]:
+        extra = [f for f in vf if id(f) not in base_ids]
+        warns.extend(f"{label}: {w}" for w in feature_env_warns(extra, device, runtime, reg))
     for f in F:
         k, s = f["id"], f["settings"]
         if not k.startswith(NODE_PREFIX) or k == "node_link":
-            if device and s.get("ENABLED", "1") != "0":
-                for kind in ("features", "peripherals", "libraries"):
-                    v = (reg.get(kind) or {}).get(k)
-                    if v and v.get("devices") and device not in v["devices"]:
-                        warns.append(f"{k}: в редакторе доступен только для {', '.join(v['devices'])}, а плата проекта {device}")
-            if str(s.get("ENABLED", "1")) != "0":
-                for kind in ("features", "peripherals", "libraries", "items", "widgets"):
-                    v = (reg.get(kind) or {}).get(k)
-                    if v and v.get("runtimes") is not None and runtime not in v["runtimes"]:
-                        warns.append(f"{k} ({v.get('name')}): по реестру редактора есть только в среде {only(v)}, "
-                                     f"а проект на {rt_name.get(runtime, runtime)} - проверь вкладку Problems в редакторе")
-                        break
+            continue
+        if k in custom:
+            if k in N and k not in shadow:
+                shadow.add(k)
+                warns.append(f"custom_features: свой блок {k} назван как встроенный блок редактора - проверь, какой из них в проекте")
+            check_custom_node(f, custom[k], ids, present, runtime, errs, warns)
             continue
         v = N.get(k)
         if v is None:
-            errs.append(f"узел {s.get('ID')}: неизвестный тип блока {k} (нет в реестре редактора, см. blocks.md)")
+            errs.append(f"узел {s.get('ID')}: неизвестный тип блока {k} (нет в реестре редактора и среди своих блоков "
+                        "проекта в custom_features, см. blocks.md)")
             continue
         if v.get("cat") == "Hidden" and k not in LEGIT_HIDDEN:
             warns.append(f"узел {k} {s.get('ID')} ({v.get('name')}): блока нет в палитре редактора (устаревший/служебный) - "
@@ -674,12 +791,15 @@ def check(d):
     for f in F:
         if f["id"] == "node_link":
             linked.add(f["settings"]["SOURCE_FEATURE"]); linked.add(f["settings"]["TARGET_FEATURE"])
+    custom = custom_defs(d)
     for f in F:
         k = f["id"]; s = f["settings"]
         if k.startswith(NODE_PREFIX) and k not in ("node_link", "node_group", "node_system", "node_label") and s["ID"] not in linked:
             warns.append(f"узел {k} {s['ID']} ни с чем не соединён")
         if k.startswith(NODE_PREFIX) and s.get("GROUP") and s["GROUP"] not in feats:
             errs.append(f"узел {k} {s['ID']}: группа {s['GROUP']} не существует")
+        if k in custom:      # own blocks: which settings are links is told by their definition (check_custom_node)
+            continue
         for key in ("VARIABLE", "TIMER", "COMMAND", "TABLE", "SOCKET", "WIDGET", "SERIAL_PORT"):
             if k.startswith(NODE_PREFIX) and s.get(key) and s[key] not in ids:
                 errs.append(f"узел {k} {s['ID']}: {key}={s[key]} не найден")
@@ -697,27 +817,55 @@ def check(d):
             unresolved[m] += 1
     if unresolved:
         warns.append("ссылки {{$…}} не на ID (это параметры события/записи или опечатка): " + ", ".join(f"{k}×{v}" for k, v in unresolved.most_common()))
-    # sockets
-    socks = collections.Counter()
+    # sockets: one Tibbit per socket in every product variant (alternatives for a socket sit under different flags)
     for f in F:
-        if f["id"].startswith("tibbit_"):
-            socks[f["settings"].get("SOCKET")] += 1
-            if f["id"][7:] != f["settings"].get("TIBBIT"):
-                errs.append(f"{f['id']}: TIBBIT={f['settings'].get('TIBBIT')} не совпадает с типом feature")
-    for sck, c in socks.items():
-        if c > 1:
-            errs.append(f"в сокет S{sck} поставлено {c} Tibbit")
+        if f["id"].startswith("tibbit_") and f["id"][7:] != f["settings"].get("TIBBIT"):
+            errs.append(f"{f['id']}: TIBBIT={f['settings'].get('TIBBIT')} не совпадает с типом feature")
+    var = variants(d)
+    seen = set()
+    for label, vf in var:
+        socks = collections.defaultdict(list)
+        for f in vf:
+            if f["id"].startswith("tibbit_"):
+                socks[f["settings"].get("SOCKET")].append("#" + str(f["settings"].get("TIBBIT")))
+        for sck, lst in sorted(socks.items(), key=lambda x: socket_num(x[0])):
+            if len(lst) > 1 and (sck, tuple(lst)) not in seen:
+                seen.add((sck, tuple(lst)))
+                msg = f"{label + ': ' if label else ''}в сокет S{socket_num(sck)} поставлено {len(lst)} Tibbit ({', '.join(lst)})"
+                # flags without SKUs: the editor state is what is built; "all on" is only a possibility
+                (warns if label == "если включить все флаги" else errs).append(msg)
     check_panels_and_refs(d, ids, errs, warns)
     check_registry(d, errs, warns)
     check_codegen(d, errs, warns)
     check_compile_pitfalls(d, errs, warns)
     check_runtime_limits(d, errs, warns)
     check_event_params(d, ids, warns)
-    check_hardware(d, warns)
-    for fl in d.get("featureFlags", []):
-        for x in d.get("featureFlagMap", {}).get(fl["id"], []):
+    hw_where = collections.OrderedDict()          # one line per warning, with the variants it shows up in
+    for label, vf in var:
+        hw = []
+        check_hardware(dict(d, features=vf), hw)
+        for w in hw:
+            hw_where.setdefault(w, []).append(label)
+    for w, labels in hw_where.items():
+        if None in labels:
+            warns.append(w)
+        else:
+            warns.append("; ".join(labels) + ": " + w)
+    flag_ids = {fl["id"] for fl in flags_of(d)}
+    for fl in flags_of(d):
+        for x in (d.get("featureFlagMap") or {}).get(fl["id"], []) or []:
             if x not in ids:
-                errs.append(f"флаг «{fl['name']}»: элемент {x} не найден")
+                errs.append(f"флаг «{fl.get('name')}»: элемент {x} не найден")
+    for fid in (d.get("featureFlagMap") or {}):
+        if fid not in flag_ids:
+            errs.append(f"featureFlagMap: флага {fid} нет в featureFlags")
+    for fl in d.get("featureFlags") or []:
+        if not isinstance(fl, dict) or not fl.get("id"):
+            errs.append(f"featureFlags: флаг без id: {fl!r}"[:200])
+    for sku in d.get("skus") or []:
+        for x in (sku.get("flags") or {}):
+            if x not in flag_ids:
+                errs.append(f"вариант «{sku.get('name')}»: флаг {x} не существует")
     for e in errs:
         print("[ОШИБКА]", e)
     for w in warns:
@@ -727,9 +875,20 @@ def check(d):
 
 
 # ------------------------------------------------------------------ tps bridge
-def to_tps(d, vin=None):
+def pick_variant(d, sku=None):
+    """Features of one product variant: the SKU whose name or part number is `sku`, else the editor's current state."""
+    if not sku:
+        return variant_features(d, flag_state(d))
+    for s in d.get("skus") or []:
+        if sku.lower() in (str(s.get("name") or "").lower(), str(s.get("partNumber") or "").lower()):
+            return variant_features(d, flag_state(d, s))
+    names = ", ".join(f"{s.get('partNumber')} ({s.get('name')})" for s in d.get("skus") or []) or "в проекте вариантов нет"
+    raise SystemExit(f"вариант {sku!r} не найден; есть: {names}")
+
+
+def to_tps(d, vin=None, sku=None):
     by = collections.defaultdict(list)
-    for f in d["features"]:
+    for f in pick_variant(d, sku):
         by[f["id"]].append(f["settings"])
     slots = {}
     for k, v in by.items():
@@ -927,7 +1086,8 @@ def main():
         sys.exit(check(d))
     elif cmd == "tps":
         vin = float(a[a.index("--vin") + 1]) if "--vin" in a else None
-        txt = json.dumps(to_tps(d, vin), ensure_ascii=False, indent=1)
+        sku = a[a.index("--sku") + 1] if "--sku" in a else None
+        txt = json.dumps(to_tps(d, vin, sku), ensure_ascii=False, indent=1)
         if "--out" in a:
             open(a[a.index("--out") + 1], "w", encoding="utf-8").write(txt)
         else:

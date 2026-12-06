@@ -30,10 +30,11 @@
 | `SKILL.md` | Инструкции для агента: откуда взять проект, ревью, правка, правила записи в облако, браузер, визуализация. |
 | `references/editor.md` | Устройство редактора (Hardware / Features / Application), Import/Export, Run/Debug/Release, runtime, **правила потоков**, переменные, плагины, частые ошибки. |
 | `references/format.md` | Формат экспорта JSON: верхний уровень, группы feature, узлы, связи, ссылки `{{$…}}`, правила правки, формат плагинов (`custom_feature`). |
-| `references/blocks.md` | **Все 177 блоков редактора** по категориям палитры: порты с параметрами, настройки с допустимыми значениями и значениями по умолчанию, нужная feature, ASYNC; скрытые и устаревшие блоки отдельно. Снято из реестра app.appblocks.io. |
+| `references/blocks.md` | **Все 182 блока редактора** по категориям палитры: порты с параметрами, настройки с допустимыми значениями и значениями по умолчанию, нужная feature, ASYNC; скрытые и устаревшие блоки отдельно. Снято из реестра app.appblocks.io. |
 | `references/features.md` | Feature, сервисы-библиотеки, вложенные элементы, поля `tibbit_NN`, периферия, виджеты LCD и веб-консоли. |
 | `references/catalog.md` | Поля feature и узлов в экспортах Tibbo с примерами значений, поля Tibbit, структуры Modbus и LUIS. |
 | `references/zephyr.md` | **Zephyr**: TiOS или Zephyr, что есть только в одной среде, Zephyr на платах Tibbo (описания плат, загрузка, OTA, сборка только в редакторе), перевод проекта, что сказать пользователю. |
+| `references/tibbo-products.md` | **Готовые продукты Tibbo на AppBlocks** (github.com/tibbotech, Zephyr): шлюз Modbus → MQTT для TPP2W(G3) с пятью артикулами, шлюз Modbus ↔ SNMP, Modbus TCP → 4×RTU с дисплеем, e-mail оповещение о тревогах - раскладка, пределы, где материалы Tibbo расходятся. |
 | `references/examples-index.md` | **Все 79 проектов appblocks.io**: плата, среда, Tibbit по сокетам, сервисы, итог `check` и сборки компилятором Tibbo. Собирается `tools/build_examples_index.py`. |
 | `references/catalog-examples.md` | Как блоки и Tibbit используются в проектах appblocks.io (59 типов узлов, 28 Tibbit): типичные связки, аргументы, сокеты. |
 | `references/generated-code.md` | Что генерирует AppBlocks для `tios`: файлы проекта TIDE, процедуры `var_X_*`, маркеры вставки кода. |

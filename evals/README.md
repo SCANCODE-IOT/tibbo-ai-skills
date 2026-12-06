@@ -2,7 +2,7 @@
 
 **English** · [Результаты на русском](RESULTS.md)
 
-16 requests a real user would type - firmware, hardware, traps, AppBlocks - each with automatic checks of the
+19 requests a real user would type - firmware, hardware, traps, AppBlocks - each with automatic checks of the
 result. The set answers two questions: *do the skills help* (the same model with and without them) and *does a new
 agent or model handle them* (Codex, Gemini CLI, Kimi Code and others).
 
@@ -37,10 +37,10 @@ A task is solved when all its critical checks pass. Tasks and checks: `tasks.jso
 
 | Group | Tasks |
 |---|---|
-| Firmware | TCP relay server, DHCP on a Wi-Fi board, RS232-TCP bridge, MQTT publisher, fix a project that does not build (one mistake the compiler does not report), review of code that builds but does not work |
+| Firmware | TCP relay server, DHCP on a Wi-Fi board, RS232-TCP bridge, MQTT publisher, fix a project that does not build (one mistake the compiler does not report), review of code that builds but does not work, a TLS certificate replaced over the network |
 | Hardware | 24 V on a 9-18 V supply, choose Tibbits and check power, ADC without the ±15 V supply |
 | Knowledge | exact event names, a Linux board asked for Tibbo BASIC |
-| AppBlocks | add a variable, a Zephyr-only block in a TiOS project, relays that switch on at boot |
+| AppBlocks | add a variable, a Zephyr-only block in a TiOS project, relays that switch on at boot, two Tibbits in one socket of a product with part numbers, a ready Tibbo gateway instead of a new project |
 
 ## Reading the results honestly
 

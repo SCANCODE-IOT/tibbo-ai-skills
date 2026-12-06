@@ -16,11 +16,13 @@ Claude · ChatGPT / Codex · Gemini · Kimi · DeepSeek · GLM
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20standard-2ea44f)](https://agentskills.io)
 [![Telegram](https://img.shields.io/badge/Telegram-news%20(RU)-26A5E4?logo=telegram&logoColor=white)](https://t.me/tibbotechnologyru)
 
-**English** · [Русский](README.ru.md)
+**English** · [Русский](README.ru.md) · [繁體中文](README.zh-TW.md)
 
 </div>
 
 ---
+
+<p align="center"><img src="docs/images/demo.gif" alt="tps_check.py numbers the mistakes of a TPP3 layout on the board; the fixed layout has no errors and uses 563 of 1500 mA of the 5 V budget" width="820"></p>
 
 ## Why
 
@@ -39,8 +41,8 @@ Deep Code and other agents; a chat pack covers web chats.
 
 | Skill | What your AI can do with it |
 |---|---|
-| [**tibbo-firmware**](skills/tibbo-firmware/) | Write, review and debug Tibbo BASIC / Tibbo C firmware for TiOS (TPP2/TPP3, DS, EM, WM, WS devices); start a project from a generator or one of 22 ready programs (`tibbo_new.py`, `recipes/`); check the code against the exact API of your platform (`tibbo_lint.py`) and **compile it with Tibbo's own compiler** (`tibbo_build.py`); find devices on the network and upload firmware without opening TIDE (`tibbo_device.py`, experimental); choose Tibbits for a task, lay them out in TPS sockets and check lines, UART/INT, connectors, PoE and the +5 V power budget; draw the board and firmware state machines. Linux boards LTPP3(G2): Tibbits, power, sockets and first steps. |
-| [**appblocks**](skills/appblocks/) | Explain, review, edit and generate [AppBlocks](https://appblocks.io) projects (exported JSON); draw the logic flow; check the hardware through `tibbo-firmware`; start from one of 6 ready projects for TiOS; compile the generated firmware with Tibbo's TIDE compiler; set up MQTT with your own broker; work with the AppBlocks Cloud API (projects, devices, OTA, workflows) with confirmation before any write; explain **Zephyr**, which Tibbo is bringing to its boards (when to pick it over TiOS, what already runs on TPP2, how to move a project); find a ready project among the 79 on appblocks.io and know what the editor fixes in them on opening. |
+| [**tibbo-firmware**](skills/tibbo-firmware/) | Write, review and debug Tibbo BASIC / Tibbo C firmware for TiOS (TPP2/TPP3, DS, EM, WM, WS devices); start a project from a generator or one of 23 ready programs (`tibbo_new.py`, `recipes/`, including a TLS root certificate that can be replaced over the network); check the code against the exact API of your platform (`tibbo_lint.py`) and **compile it with Tibbo's own compiler** (`tibbo_build.py`); find devices on the network and upload firmware without opening TIDE (`tibbo_device.py`, experimental); choose Tibbits for a task, lay them out in TPS sockets and check lines, UART/INT, connectors, PoE and the +5 V power budget; draw the board and firmware state machines. Linux boards LTPP3(G2): Tibbits, power, sockets and first steps. |
+| [**appblocks**](skills/appblocks/) | Explain, review, edit and generate [AppBlocks](https://appblocks.io) projects (exported JSON); draw the logic flow; check the hardware through `tibbo-firmware`; start from one of 6 ready projects for TiOS; compile the generated firmware with Tibbo's TIDE compiler; set up MQTT with your own broker; work with the AppBlocks Cloud API (projects, devices, OTA, workflows) with confirmation before any write; explain **Zephyr**, which Tibbo is bringing to its boards (when to pick it over TiOS, what already runs on TPP2, how to move a project); find a ready project among the 79 on appblocks.io and know what the editor fixes in them on opening; offer Tibbo's ready products first (Modbus → MQTT and Modbus ↔ SNMP gateways, Modbus TCP → RTU with LCD, e-mail alarms) and check projects with several part numbers (one Tibbit per socket in every variant). |
 
 The two skills are designed to work together: AppBlocks hardware goes through the TPS checker of `tibbo-firmware`,
 and firmware that AppBlocks generates for TiOS is reviewed with the `tibbo-firmware` checklist.
@@ -52,12 +54,12 @@ flowchart LR
     C -->|AppBlocks project or cloud| A[appblocks]
     A -->|hardware of the project| T[tps_check.py]
     F --> T
-    F --> G[tibbo_new.py + 22 recipes:<br/>project that compiles]
+    F --> G[tibbo_new.py + 23 recipes:<br/>project that compiles]
     G --> N[tibbo_lint.py: exact API of the platform]
     N --> B[tibbo_build.py: Tibbo's compiler]
     B --> D[tibbo_device.py: upload, run]
     F --> R[(TiOS API · 46 platforms<br/>libraries · 84 Tibbits)]
-    A --> K[(177 editor blocks · 79 projects<br/>Cloud API reference)]
+    A --> K[(182 editor blocks · 79 projects<br/>Cloud API reference)]
     T --> S[Board SVG + power budget]
     A --> L[Logic flow SVG]
 ```
@@ -185,7 +187,7 @@ always try the firmware on real hardware. What the agent can reach in your setup
 
 ## Measured
 
-The repository has [16 control tasks with automatic checks](evals/README.md): the result is compiled by Tibbo's
+The repository has [19 control tasks with automatic checks](evals/README.md): the result is compiled by Tibbo's
 compiler and checked by the skills' tools. First run (the first 14 tasks), 10 November 2026:
 
 | | Tasks solved | Checks passed |
@@ -197,7 +199,8 @@ compiler and checked by the skills' tools. First run (the first 14 tasks), 10 No
 Without the skills not one firmware project built. The checks are narrow ("builds and contains what was asked", not
 "works on the device"), and other agents have not been run yet: one command does it, see `evals/README.md`.
 Run of 16 November 2026 (skills 2.4, all 16 tasks): Sonnet 5.5 with the skills 16 of 16 (70 of 70 checks), without
-them 5 of 16 (39 of 70) - see [evals/RESULTS.md](evals/RESULTS.md).
+them 5 of 16 (39 of 70). Run of 6 December 2026 (skills 2.6, 19 tasks): with the skills 19 of 19 (83 of 83; 18 of 19 before one check's pattern was widened to accept a correct answer); the three
+new tasks without the skills - 1 of 3 (5 of 13). Details: [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Repository layout
 
@@ -277,6 +280,6 @@ DeepSeek - of DeepSeek; GLM and Z.ai - of Zhipu AI.
 
 <div align="center">
 
-Made by **[Scancode](https://github.com/scancode-iot)** - Tibbo Technology distributor in Russia and the CIS.
+Made by **[Scancode](https://github.com/scancode-iot)**, a Tibbo Technology distributor.
 
 </div>
