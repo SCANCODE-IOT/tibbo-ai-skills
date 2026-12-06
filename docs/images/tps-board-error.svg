@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 80 1329 1421" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif">
-<rect width="1389" height="1577" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 80 1329 1469" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="1389" height="1625" fill="#FFFFFF"/>
 <rect x="75" y="128" width="1294" height="736" fill="#17B884"/>
 <text transform="translate(1349,496.0) rotate(-90)" fill="#fff" font-size="26" font-weight="800" text-anchor="middle">TPP3W(G2)</text>
 <rect x="205" y="92" width="122" height="162" fill="#1E9AD6"/><rect x="216" y="108" width="100" height="132" fill="#14324D"/>
@@ -294,7 +294,7 @@
 <rect x="334" y="128" width="136" height="82" fill="none" stroke="#5FD8AE" stroke-width="2"/>
 <circle cx="402.0" cy="153" r="16" fill="none" stroke="#fff" stroke-width="2"/>
 <text x="402.0" y="157.5" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">S29</text>
-<text x="402.0" y="192" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">ТОЛЬКО #37 (RF)</text>
+<text x="402.0" y="192" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">#37 (RF) ONLY</text>
 <g><title>#10 Medium-power 5V supply, 12V input (M1T)
 Сокеты: S1
 SDWN: S1.A → PL_IO_NUM_9_TX0
@@ -322,7 +322,7 @@ SDWN: S1.A → PL_IO_NUM_9_TX0
 </g>
 </g>
 <circle cx="209" cy="511" r="12" fill="#D0021B" stroke="#fff" stroke-width="2"/>
-<text x="209" y="515.5" fill="#fff" font-size="12.5" font-weight="800" text-anchor="middle">8</text>
+<text x="209" y="515.5" fill="#fff" font-size="12.5" font-weight="800" text-anchor="middle">10</text>
 <rect x="197" y="499" width="134" height="279" fill="none" stroke="#D0021B" stroke-width="4" stroke-dasharray="10 5"/>
 <g><title>#18 Power input (C1)
 Сокеты: S2</title>
@@ -378,7 +378,7 @@ DIR: S3.C → PL_IO_NUM_4
 Сокеты: S5
 SCL: S5.A → PL_IO_NUM_11_TX1
 SDA: S5.B → PL_IO_NUM_10_RX1
-Потребление: +5V 66 мА, +15V 9 мА, -15V 4 мА</title>
+Потребление: +5V 10 мА, +15V 9 мА, -15V 4 мА</title>
 <rect x="476" y="502" width="128" height="273" rx="3" fill="#8CC63F"/>
 <rect x="491.2" y="509" width="8" height="11" fill="#5E9A18" opacity=".75"/>
 <rect x="491.2" y="757" width="8" height="11" fill="#5E9A18" opacity=".75"/>
@@ -512,7 +512,7 @@ RL2: S27.B → нет линии
 <text x="191" y="1033" font-size="12.5" font-weight="700" fill="#222">#13</text>
 <text x="260" y="1033" font-size="12" fill="#333">Four-channel ADC</text>
 <text x="555" y="1033" font-size="11.5" fill="#333" font-family="Menlo,Consolas,monospace">SCL→11_TX1 · SDA→10_RX1</text>
-<text x="1219" y="1033" font-size="12" fill="#333">66 мА</text>
+<text x="1219" y="1033" font-size="12" fill="#333">10 мА</text>
 <rect x="175" y="1048" width="10" height="10" fill="#F2C230"/>
 <text x="75" y="1058" font-size="12.5" font-weight="700" fill="#222">S9+S11</text>
 <text x="191" y="1058" font-size="12.5" font-weight="700" fill="#222">#23</text>
@@ -526,17 +526,16 @@ RL2: S27.B → нет линии
 <text x="260" y="1083" font-size="12" fill="#333">Two low-power relays (configuration 1)</text>
 <text x="555" y="1083" font-size="11.5" fill="#333" font-family="Menlo,Consolas,monospace">RL1→нет · RL2→нет</text>
 <text x="1219" y="1083" font-size="12" fill="#333">60 мА</text>
-<text x="75" y="1131" font-size="18" font-weight="800" fill="#1B8A5A">Питание +5 В: потребление 331 мА из 1300 мА — загрузка 25%</text>
+<text x="75" y="1131" font-size="18" font-weight="800" fill="#1B8A5A">Питание +5 В: потребление 275 мА из 1300 мА — загрузка 21%</text>
 <rect x="75" y="1143" width="1294" height="34" fill="#F1F3F4"/>
 <rect x="75" y="1143" width="1294.0" height="34" fill="#E3F5EC" stroke="#1B8A5A" stroke-width="1.5"/>
 <rect x="75.0" y="1147" width="138.4" height="26" fill="#5B6770"><title>плата TPP3 Gen2: 140 мА</title></rect>
 <text x="80.0" y="1164" fill="#fff" font-size="11" font-weight="600">плата TPP3 Gen2</text>
 <rect x="214.4" y="1147" width="48.8" height="26" fill="#2F8FE3"><title>зуммер: 50 мА</title></rect>
 <rect x="264.1" y="1147" width="13.9" height="26" fill="#8CC63F"><title>#05 S3: 15 мА</title></rect>
-<rect x="279.1" y="1147" width="64.7" height="26" fill="#E2463F"><title>#13 S5: 66 мА</title></rect>
-<text x="284.1" y="1164" fill="#fff" font-size="11" font-weight="600">#13 S5</text>
-<rect x="344.7" y="1147" width="58.7" height="26" fill="#F2C230"><title>#03_1 S27: 60 мА</title></rect>
-<text x="349.7" y="1164" fill="#fff" font-size="11" font-weight="600">#03_1 S27</text>
+<rect x="279.1" y="1147" width="9.0" height="26" fill="#E2463F"><title>#13 S5: 10 мА</title></rect>
+<rect x="289.0" y="1147" width="58.7" height="26" fill="#F2C230"><title>#03_1 S27: 60 мА</title></rect>
+<text x="294.0" y="1164" fill="#fff" font-size="11" font-weight="600">#03_1 S27</text>
 <rect x="75.0" y="1189" width="12" height="12" fill="#5B6770"/>
 <text x="93.0" y="1199" font-size="12.5" fill="#333">плата TPP3 Gen2 — 140 мА</text>
 <rect x="398.5" y="1189" width="12" height="12" fill="#2F8FE3"/>
@@ -544,7 +543,7 @@ RL2: S27.B → нет линии
 <rect x="722.0" y="1189" width="12" height="12" fill="#8CC63F"/>
 <text x="740.0" y="1199" font-size="12.5" fill="#333">#05 S3 — 15 мА</text>
 <rect x="1045.5" y="1189" width="12" height="12" fill="#E2463F"/>
-<text x="1063.5" y="1199" font-size="12.5" fill="#333">#13 S5 — 66 мА</text>
+<text x="1063.5" y="1199" font-size="12.5" fill="#333">#13 S5 — 10 мА</text>
 <rect x="75.0" y="1209" width="12" height="12" fill="#F2C230"/>
 <text x="93.0" y="1219" font-size="12.5" fill="#333">#03_1 S27 — 60 мА</text>
 <text x="75" y="1245" font-size="13" fill="#333"><tspan font-weight="700">Источники:</tspan> #23 S9 — 1300 мА</text>
@@ -570,7 +569,13 @@ RL2: S27.B → нет линии
 <circle cx="87" cy="1442" r="12" fill="#D0021B" stroke="#fff" stroke-width="2"/>
 <text x="87" y="1446.5" fill="#fff" font-size="12.5" font-weight="800" text-anchor="middle">7</text>
 <text x="107" y="1447" font-size="13" fill="#222"><tspan font-weight="700">S27:</tspan> #03_1: у сокета S27 нет ни одной нужной линии — модуль будет неуправляем, выбери другой сокет</text>
-<circle cx="87" cy="1466" r="12" fill="#D0021B" stroke="#fff" stroke-width="2"/>
+<circle cx="87" cy="1466" r="12" fill="#E8A100" stroke="#fff" stroke-width="2"/>
 <text x="87" y="1470.5" fill="#fff" font-size="12.5" font-weight="800" text-anchor="middle">8</text>
-<text x="107" y="1471" font-size="13" fill="#222"><tspan font-weight="700">S1:</tspan> #10: вход 24 В вне допустимого диапазона 9–18 В. Для 24/48 В нужен #25 (8–60 В, до 1.5 А) или #33 (8–60 В, 1.5 А, есть сигнал -PF).</text>
+<text x="107" y="1471" font-size="13" fill="#222"><tspan font-weight="700">S6:</tspan> AppBlocks отметит S6 «Connector required»: у #13 в S5 нет разъёма для внешних линий</text>
+<circle cx="87" cy="1490" r="12" fill="#E8A100" stroke="#fff" stroke-width="2"/>
+<text x="87" y="1494.5" fill="#fff" font-size="12.5" font-weight="800" text-anchor="middle">9</text>
+<text x="107" y="1495" font-size="13" fill="#222"><tspan font-weight="700">S28:</tspan> AppBlocks отметит S28 «Connector required»: у #03_1 в S27 нет разъёма для внешних линий</text>
+<circle cx="87" cy="1514" r="12" fill="#D0021B" stroke="#fff" stroke-width="2"/>
+<text x="87" y="1518.5" fill="#fff" font-size="12.5" font-weight="800" text-anchor="middle">10</text>
+<text x="107" y="1519" font-size="13" fill="#222"><tspan font-weight="700">S1:</tspan> #10: вход 24 В вне допустимого диапазона 9–18 В. Для 24/48 В нужен #25 (8–60 В, до 1.5 А) или #33 (8–60 В, 1.5 А, есть сигнал -PF).</text>
 </svg>

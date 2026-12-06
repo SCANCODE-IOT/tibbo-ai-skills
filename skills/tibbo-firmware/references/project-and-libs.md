@@ -253,6 +253,13 @@ Data: `sock.tlsgetdata(255)` in a loop until empty (in on_sock_data_arrival).
 Buffers: 1 page = 256 bytes; ~6 RX/6 TX pages for ECDSA P-256, raise to 8 for RSA-2048.
 CA certificate: DER file added to the project as a resource. TLS exists only on platforms that include
 `tls.tph` (G2/G3 TPP, EM2000W, EM3000W, WM2000, WS110x, KLM*_32 — see platforms.md).
+G3 devices (TPP2W(G3), TPP3W(G3), EM3000W): TLS 1.3 on up to 10 TCP connections at once (tibbo.com front page,
+December 2026; sample `SSL_MULTI_SERVER`).
+**Changing the certificate without reflashing** (keep it in a flash disk file, load it into a byte array,
+`sock.tlsinitfromarray(arr, len)`): `recipes/23-tls-ca-update-pull` (device downloads a new CA over HTTPS, checks DER,
+swaps through a backup, keeps the previous CA as a fallback) and Tibbo's samples TLS_CER_RENEW_PULL / _PUSH
+(certificate store on the flash disk, about 3 KB per array; ECDSA P-256 bundle ~580 bytes, RSA-2048 ~2 KB; a server
+bundle = certificate + key, two DER objects). Needs current platform files.
 
 ## 8. Tibbit on a TPS board — pin binding
 

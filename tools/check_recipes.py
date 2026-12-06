@@ -17,7 +17,10 @@ for name in sorted(os.listdir(R)):
         continue
     meta = json.load(open(os.path.join(d, "recipe.json"), encoding="utf-8"))
     l = subprocess.run([sys.executable, os.path.join(SK, "scripts", "tibbo_lint.py"), d, "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    newer = meta.get("latest_platforms")   # needs Tibbo's current platform files (sock.tlsinitfromarray ...)
     for x in json.loads(l.stdout)["findings"]:
+        if newer and "только в новых файлах платформ" in x["message"]:
+            continue
         print("  LINT", name, os.path.basename(x["file"]), x["line"], x["level"], x["message"][:150]); bad += 1
     for p in [meta["platform"]] + meta.get("also", []):
         t = os.path.join(tempfile.mkdtemp(prefix="rc-"), "p")
@@ -40,6 +43,8 @@ for name in sorted(os.listdir(R)):
             print("  BUILD?", name, p, b.stdout[-200:]); bad += 1; continue
         if j["ok"]:
             ok += 1
+        elif newer and re.search(r"is not member|undeclared identifier", j["errors"][0]["message"]):
+            print("  skip (needs current platform files: tibbo_build.py --setup-node --yes --latest-platforms)", name, p)
         else:
             bad += 1
             e = j["errors"][0]

@@ -228,6 +228,54 @@ bad = [k for k, v in res.items() if not v]
 print("ok   AppBlocks Cloud / HTTP library switched off" if not bad else "FAIL cloud/http checks: " + ", ".join(bad))
 sys.exit(1 if bad else 0)
 PY
+# product variants (featureFlags/skus) and the project's own blocks (custom_features), as in Tibbo's GitHub products
+# (Dec 2026): alternatives for one socket are not an error, a real clash is; own blocks are known, their links checked
+"$PY" - "$T" <<'PY' || fail=1
+import json, sys, subprocess
+T = sys.argv[1]
+base = json.load(open("examples/sprinkler5.json", encoding="utf-8"))
+var_id = next(f for f in base["features"] if f["id"] == "global_vars")["settings"]["VARS"][0]["settings"]["ID"]
+def run(mod, *extra):
+    p = json.loads(json.dumps(base)); mod(p)
+    json.dump(p, open(T + "/v.json", "w", encoding="utf-8"), ensure_ascii=False)
+    r = subprocess.run([sys.executable, "scripts/ab_tool.py", *(extra or ("check",)), T + "/v.json"],
+                       capture_output=True, text=True, encoding="utf-8")
+    return r.returncode, r.stdout + r.stderr
+def flags(p, a_on=False, b_on=False, bad_sku=False):
+    p["features"].append({"id": "tibbit_00_1", "settings": {"ID": "vtesta001", "SOCKET": "9", "TIBBIT": "00_1", "PLATFORM": ""}})
+    p["features"].append({"id": "tibbit_00_2", "settings": {"ID": "vtestb002", "SOCKET": "9", "TIBBIT": "00_2", "PLATFORM": ""}})
+    p["featureFlags"] = [{"id": "flaga", "name": "A", "enabled": a_on}, {"id": "flagb", "name": "B", "enabled": b_on}]
+    p["featureFlagMap"] = {"flaga": ["vtesta001"], "flagb": ["vtestb002"]}
+    p["skus"] = [{"id": "s1", "name": "Var A", "partNumber": "p-a", "flags": {"flagb": False}},
+                 {"id": "s2", "name": "Var B", "partNumber": "p-b", "flags": {"flaga": False, **({"nope": True} if bad_sku else {})}}]
+def custom(p, rts="tios", ref=None, kind="node_custom_t"):
+    p["features"].append({"id": "custom_features", "settings": {"ID": "vtestcf01", "FEATURES": [{"id": "custom_feature", "settings": {
+        "ID": "vtestcf02", "NAME": "Test Block", "FEATURE_ID": "node_custom_t", "VERSION": "1.0.0", "RUNTIMES": rts, "TYPE": "block",
+        "DEPENDENCIES": "", "SETTINGS": [{"id": "custom_feature_setting", "settings": {"ID": "vtestcf03", "SETTING_ID": "VAR",
+        "TYPE": "feature", "FEATURE_CAPABILITY": "variable", "REQUIRED": "1"}}, {"id": "custom_feature_setting", "settings": {
+        "ID": "vtestcf04", "SETTING_ID": "TABLE", "TYPE": "value", "REQUIRED": "1"}}], "CODE_BLOCKS": [], "VARIABLES": []}}]}})
+    n = next(f for f in p["features"] if f["id"] == "node_variable_set")["settings"]["ID"]
+    p["features"].append({"id": kind, "settings": {"ID": "vtestnode01", "DISPLAY_NAME": "", "FEATURE": "", "X": 0, "Y": 900,
+        "INPUTS": [], "OUTPUTS": [], "GROUP": "", "ARGUMENTS": [], "VAR": ref or var_id, "TABLE": "SOME_TABLE_NAME"}})
+    p["features"].append({"id": "node_link", "settings": {"ID": "vtestlink01", "SOURCE": "", "SOURCE_FEATURE": n,
+        "SOURCE_PORT": "variable_set_done", "TARGET": "", "TARGET_FEATURE": "vtestnode01", "TARGET_PORT": "trigger", "ARGUMENTS": []}})
+res = {}
+rc, out = run(lambda p: flags(p)); res["alternatives are not an error"] = rc == 0 and "поставлено" not in out
+rc, out = run(lambda p: flags(p, a_on=True, b_on=True)); res["clash in the editor state"] = rc == 1 and "в сокет S9 поставлено 2 Tibbit" in out
+rc, out = run(lambda p: flags(p, bad_sku=True)); res["SKU with an unknown flag"] = rc == 1 and "флаг nope не существует" in out
+rc, out = run(lambda p: flags(p), "summary"); res["summary lists variants"] = "Вариант «Var A» (p-a)" in out and "S9:#00_1" in out
+rc, out = run(lambda p: flags(p), "tps"); res["tps: one Tibbit per socket"] = '"S9"' not in out
+p = json.loads(json.dumps(base)); flags(p); json.dump(p, open(T + "/v.json", "w", encoding="utf-8"))
+out = subprocess.run([sys.executable, "scripts/ab_tool.py", "tps", T + "/v.json", "--sku", "p-b"], capture_output=True, text=True, encoding="utf-8").stdout
+res["tps --sku picks the variant"] = '"S9": "00_2"' in out
+rc, out = run(lambda p: custom(p)); res["own block is known"] = rc == 0 and "неизвестный тип блока" not in out and "TABLE=" not in out
+rc, out = run(lambda p: custom(p, ref="lzz00000000nonexist")); res["own block: link to a missing item"] = rc == 1 and "VAR=lzz00000000nonexist не найден (свой блок" in out
+rc, out = run(lambda p: custom(p, rts="zephyr")); res["own block for another runtime"] = rc == 1 and "написан для zephyr" in out
+rc, out = run(lambda p: custom(p, kind="node_custom_other")); res["undefined own block"] = rc == 1 and "неизвестный тип блока node_custom_other" in out
+bad = [k for k, v in res.items() if not v]
+print("ok   product variants and own blocks" if not bad else "FAIL variants/own blocks: " + ", ".join(bad))
+sys.exit(1 if bad else 0)
+PY
 n=0; for f in recipes/[0-9]*.json; do n=$((n+1)); "$PY" scripts/ab_tool.py check "$f" >"$T/rc.out" 2>&1 || { echo "FAIL recipe $f"; cat "$T/rc.out"; fail=1; }; done
 [ "$n" -ge 6 ] && [ "$fail" = 0 ] && echo "ok   $n recipes pass the check" || { echo "FAIL recipes ($n found)"; fail=1; }
 rm -rf "$T"; exit $fail

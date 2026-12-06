@@ -81,7 +81,12 @@ rfail=0; rn=0
 for d in recipes/*/; do
   rn=$((rn+1))
   "$PY" scripts/tibbo_lint.py "$d" >"$T/out" 2>&1 || { echo "FAIL recipe lint $d"; cat "$T/out"; rfail=1; }
-  grep -q "предупреждений: 0" "$T/out" || { echo "FAIL recipe lint warnings $d"; cat "$T/out"; rfail=1; }
+  # a recipe marked "latest_platforms" may use names of Tibbo's current platform files only (and nothing else)
+  if grep -q '"latest_platforms": true' "$d/recipe.json"; then
+    grep -v "только в новых файлах платформ" "$T/out" | grep -q "^\[ВНИМАНИЕ\]\|^\[ОШИБКА\]" && { echo "FAIL recipe lint warnings $d"; cat "$T/out"; rfail=1; }
+  else
+    grep -q "предупреждений: 0" "$T/out" || { echo "FAIL recipe lint warnings $d"; cat "$T/out"; rfail=1; }
+  fi
 done
 [ "$rfail" = 0 ] && [ "$rn" -ge 20 ] && echo "ok   $rn recipes clean for the linter" || fail=1
 NH="${TIBBO_BASIC_HOME:-$HOME/.tibbo/tibbo-basic}"
@@ -90,7 +95,11 @@ if [ -f "$NH/server/out/compiler/compile-project.js" ] && command -v node >/dev/
   for d in recipes/*/; do
     [ -f "$d/main.tc" ] && continue          # Tibbo C: only TIDE and the cloud compiler build it
     rm -rf "$T/rb"; cp -r "$d" "$T/rb"      # build a copy: the compiler leaves tmp/ next to the project
-    env TIDE_DIR=/nonexistent "$PY" scripts/tibbo_build.py "$T/rb" --node --out "$T/r.tpc" >"$T/out" 2>&1 || { echo "FAIL recipe build $d"; tail -5 "$T/out"; rfail=1; }
+    if ! env TIDE_DIR=/nonexistent "$PY" scripts/tibbo_build.py "$T/rb" --node --out "$T/r.tpc" >"$T/out" 2>&1; then
+      if grep -q '"latest_platforms": true' "$d/recipe.json" && grep -q "is not member\|undeclared identifier" "$T/out"; then
+        echo "skip $d (needs current platform files: tibbo_build.py --setup-node --yes --latest-platforms)"
+      else echo "FAIL recipe build $d"; tail -5 "$T/out"; rfail=1; fi
+    fi
   done
   [ "$rfail" = 0 ] && echo "ok   recipes in Tibbo BASIC compile with Tibbo's compiler" || fail=1
 else echo "skip recipe compilation (Tibbo's Node.js compiler is not installed)"; fi

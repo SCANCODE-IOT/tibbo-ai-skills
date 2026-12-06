@@ -835,8 +835,10 @@ Enums: `en_smtp_status_codes`(EN_STATUS_SMTP_OK, EN_STATUS_SMTP_NOT_INITIALIZED,
 
 **Что умеет на самом деле (по snmp.tbs из tibbotech/libraries, 18 ноября 2026).** Запросы v1 и v2c принимает и
 сверяет community с паролем из `snmp_initialize`, но **ответы и трапы всегда уходят как SNMPv1 с community `public`**
-(строка зашита в коде). GETBULK и SNMPv3 нет. Для мониторинга, который ждёт v2c-ответов или своего community,
-проверь на стенде. Свои community и SNMPv3 есть в Zephyr: функция SNMP Agent в AppBlocks (`READ_COMMUNITY`,
+(строка зашита в коде). GETBULK и SNMPv3 нет. Ответ должен быть той же версии, что запрос: Zabbix и другие менеджеры
+на net-snmp с элементом SNMPv2 такой ответ, как правило, не примут (таймаут). С этой библиотекой ставь в Zabbix
+элемент SNMPv1 с community `public` и проверь на стенде; нужен свой community, v2c или v3 - готовый шлюз Tibbo на
+Zephyr (appblocks/references/tibbo-products.md). Свои community и SNMPv3 есть в Zephyr: функция SNMP Agent в AppBlocks (`READ_COMMUNITY`,
 `WRITE_COMMUNITY`, `V3_ENABLED`; appblocks/references/features.md, zephyr.md).
 
 

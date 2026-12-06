@@ -21,16 +21,29 @@ Clone works with `git clone --depth 1 https://github.com/tibbotech/<repo>`.
 |---|---|
 | Minimal sockets | `CA-TCP-Server`, `CA-Simple-DS`, `Serial_Ethernet_test`, `RS485_Device_Server`, `CA-PING`, `CA-DNS-Demo`, `CA-NetBIOS` |
 | Serial-over-IP / device server | `CA-SOI` (full SOI firmware), `Dev_Serv-4`, `DEV_BASE`, `CA-Asynchronous-Serial-Data-Splitter`, `CA-Inband` |
-| Modbus | `Modbus-Gateway`, `modbus-gateway-appblocks`, `modbus-mqtt-gateway-appblocks`, `CA-Modbus-Converter`, `CA-Modbus-Energy-Meter`, `web-modbus-library` (JS) |
+| Modbus | `Modbus-Gateway`, `modbus-gateway-appblocks`, `modbus-mqtt-gateway-appblocks`, `snmp_modbus_gateway` (the three `*appblocks*`/`snmp_*` ones are AppBlocks projects on Zephyr - appblocks skill, tibbo-products.md), `CA-Modbus-Converter`, `CA-Modbus-Energy-Meter`, `web-modbus-library` (JS) |
 | MQTT / cloud | `CA-MQTT-Publisher`, `CA-MQTT-Subscriber`, `MQTT-Library-Update` (packets up to 16383 bytes), `CA-TPSG3-Azure`, `tps-monitoring-azure-iothub`, `AggreGate-server-demo`, `CA-Test-AGG-lib` |
-| HTTP / HTTPS / TLS (G3) | `HTTPS_GET`, `HTTPS_HTTP` (built-in HTTPS server), `HTTPS_MTLS`, `SSL_MULTI_CLIENT`, `SSL_MULTI_SERVER` (TLS 1.3), `HTTP-Helper`, `CA-HTML-Form`, `CA-LED-and-Webserver`, `JSON-Requests` |
+| HTTP / HTTPS / TLS (G3) | `HTTPS_GET`, `HTTPS_HTTP` (built-in HTTPS server), `HTTPS_MTLS`, `SSL_MULTI_CLIENT`, `SSL_MULTI_SERVER` (TLS 1.3), `TLS_CER_RENEW_PULL` / `TLS_CER_RENEW_PUSH` (certificate on the flash disk, replaced without reflashing; recipes.md, recipe 23), `HTTP-Helper`, `CA-HTML-Form`, `CA-LED-and-Webserver`, `JSON-Requests` |
 | Settings / storage | `CA-Test-STG-lib`, `CA-EEPROM-and-Resource`, `CA-External-EEPROM`, `CA-Memory-Wipe`, `CA-L-Convert` |
 | Network config | `CA-Test-DHCP-lib`, `CA-PPPoE`, `CA-SNTP`, `CA-IP-Authentication`, `GPRS-with-wifi-and-Ethernet`, `myNetwork` (Wi-Fi AP) |
 | Wi-Fi / Bluetooth | `CA-Test-WLN-lib`, `CA-Wifi-Settings-Example` (settings over BLE), `Bluetooth-test`, `BT-WLN-Echo-Test`, `WM2000_Companion`, `wm2000ev` |
 | Tibbit drivers / tests | `CA-Test-Tibbit-22/26/28/29/30/35/36/40/41/42/52/53/57/61/62`, `CA-Test-Tibbits-13-14`, `CA-Test-Tibbits-16-17-31`, `CA-One_Wire`, `CA-PCA9555`, `CA-Update-PIC-Firmware`, `Tibbit_43-1/-2` (PIC firmware) |
 | UI on TPS2L (LCD/keypad) | `CA-TPS2L-LCD-Keypad`, `LCD-Set-Color`, `TPS2L_Screen_Capture`, `CA-Screen-Capture`, `ui_demo`, `CA-KP-Demo`, `CA-Segment-LED-Display-with-SSI-Object` |
-| Firmware/app update | `tibbo_self_updater` (upgrade methods), `OSS_Apps` (WM2000 app0 = essential config, app1 = main app), `wm2000_recovery_tool` |
+| Alarms / e-mail | `alarm_notifier` (AppBlocks on Zephyr: 16 inputs, e-mail with reminders and recovery - appblocks tibbo-products.md) |
+| Firmware/app update | `Downloads` (files of tibbo.com Downloads: TiOS images `tios-tide-5/`, monitor upgraders `monitor/`, catalogs - below), `tibbo_self_updater` (upgrade methods), `OSS_Apps` (WM2000 app0 = essential config, app1 = main app), `wm2000_recovery_tool` |
 | Misc | `CA-LED-Blinker`, `Watchdog_test`, `CA-CRC`, `CA-LZO-Demo`, `Float-To-Hex`, `CA-FTP-Client`, `CA-MySQL-Client`, `CA-Aircon-Control`, `CA-Dehumidifier-Control`, `Remote-IO`, `Sentinel` |
+
+## `Downloads` - firmware files of tibbo.com (checked 6 Dec 2026)
+- `tios-tide-5/`: TiOS images for TIDE 5, one per device: `tios-tpp2w(g3)-5_00_00.bin` (G3, next to the older
+  `4_01_08`), `tios-tpp2w(g2)-4_02_02.bin`, `tios-tpp3w(g2)-4_02_02.bin`, `tios-em2000w-4_02_02.bin`,
+  `tios-wm2000-4_03_08.bin`, `tios-ws1102-4_03_08.bin`, `tios-EM510W-3_80_26.bin`, 3.60/3.70 images for DS110x,
+  EM1000, EM1202/1206, TPP2/TPP3 G1; `TPP2W(G2)`/`TPP3W(G2)-tios-4.02.00-WA2000-00.02.27.tcu` - TiOS 4.02.00 together
+  with the WA2000 Wi-Fi module firmware 00.02.27. The newest TiOS per platform is in platforms.md.
+- `monitor/`: `monitor_upgrader_v2xx_to_300b_{em2000w,tpp2g2,tpp3g2}.bin` - upgrade of the monitor (loader) from
+  2.xx to 3.00b for EM2000W, TPP2(G2), TPP3(G2). Tibbo publishes no notes here on what 3.00 changes.
+- **A monitor or TiOS upgrade is never done without the user's explicit consent** (a failed monitor upgrade can leave
+  the device unbootable): give the file name and Tibbo's instruction, and recommend asking Tibbo support first.
+- Also catalogs (TPS catalog, autumn 2026, Japanese) and other documents.
 
 ## Linux-based Tibbo (LTPP3 / LTPP3G2, Size 3 Linux TPS) — NOT TiOS
 Yocto/Buildroot (`yocto_layers`, `meta-tibbo`, `meta-sunplus`, `br2_external`, `plus1_kernel`, `plus1_uboot`),

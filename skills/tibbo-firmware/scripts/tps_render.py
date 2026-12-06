@@ -292,7 +292,7 @@ def render(res, board, rep, tib):
         cap = socket_caption(board, s)
         if s == board.get("rf_socket"):
             cap = []
-            o.append(f'<text x="{x + w / 2}" y="{y + 64}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">ТОЛЬКО #37 (RF)</text>')
+            o.append(f'<text x="{x + w / 2}" y="{y + 64}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">#37 (RF) ONLY</text>')
         for i, c in enumerate(cap):
             o.append(f'<text x="{x + w / 2}" y="{cy + 38 + i * 18}" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">{esc(c)}</text>')
         sk = board["sockets"].get(f"S{s}", {})
