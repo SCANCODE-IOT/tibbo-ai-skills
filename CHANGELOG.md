@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 - The skill no longer tells users to avoid Zephyr on a TPS until Tibbo documents it. For a new AppBlocks project it
   names both runtimes and their differences; it recommends Zephyr when the task needs a Zephyr-only feature.
   Loading Zephyr is a reflash that replaces TiOS: the skill asks for the user's yes first.
+- **AppBlocks viewer** (`editor.md`): a public project `.json` opens read-only, without signing in, at
+  `app.appblocks.io/app/project/embed?url=<encoded URL>` (board, features, logic) and can be embedded in an `<iframe>`;
+  checked with Tibbo's gateway and our own example. Tibbo's industry solutions page (tibbo.com/store/tps/solutions.html)
+  noted in `tibbo-products.md`; project templates are to follow.
 - Kimi kit rules, `chat-pack/PROMPT.md` and the skill READMEs updated to match; Kimi zip rebuilt.
 
 ### Firmware
