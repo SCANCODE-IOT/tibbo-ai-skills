@@ -5,7 +5,7 @@ license: MIT (Tibbo examples and reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Install next to the tibbo-firmware skill. Scripts need Python 3.9+ (standard library only); cloud commands need network access to api.appblocks.io.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.6.0"
+  version: "2.6.1"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
@@ -13,11 +13,11 @@ metadata:
 
 AppBlocks — визуальный конструктор прошивок Tibbo: проект = плата + Tibbit/периферия + сервисы (features) +
 логика из блоков. Из проекта генерируется прошивка: **`runtime: tios`** — Tibbo BASIC для TiOS (TPP2, TPP3, DS1101,
-DS1102, EM510), **`zephyr`** — Zephyr C (ESP32, nRF52840, Pico и др.; на TPP2/TPP3 Tibbo его вводит), `micropython`.
+DS1102, EM510), **`zephyr`** - Zephyr C (TPP2/TPP3 и ESP32, nRF52840, Pico и др.), `micropython`.
 AppBlocks Cloud — устройства, OTA, переменные/таблицы/команды, облачные workflow, дашборды, HTTP API.
 **Tibbo активно продвигает Zephyr**: когда пользователь выбирает среду, начинает проект, спрашивает о скорости,
 приоритетах, будущем TPS или о блоке «только Zephyr» - коротко расскажи о Zephyr по `references/zephyr.md` §1
-(что даёт, что уже есть на TPP2, что на TPS пока надёжнее TiOS), не молчи о нём.
+(что даёт, как загрузить в TPS, когда остаться на TiOS), не молчи о нём.
 О готовности Zephyr на TPS говори только то, что есть в zephyr.md (с источником): «полный набор сервисов»,
 «официально поддерживается» и подобное без цитаты - нельзя. Назначение блока в чужом проекте бери из blocks.md
 (`lookup`), а не по названию: `node_pat` - световая индикация, а не сторожевой таймер.

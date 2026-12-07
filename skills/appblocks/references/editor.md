@@ -38,7 +38,15 @@
   в Debug — **Debug Console** и **Variables**; есть просмотр сгенерированного кода; меню Share/Export справа сверху.
 - **Run** (справа сверху): режим **Debug** (по умолчанию: отладочная прошивка, консоль, точки останова, устройство
   останавливается без связи с редактором, мигает зелёный LED) или **Deploy Release Version**. **Download Release
-  Binary** — .tpc для ручной загрузки через Device Explorer → Upload Application.
+  Binary** — .tpc для ручной загрузки через Device Explorer → Upload Application. Для проекта Zephyr это `.bin`, в
+  Device Explorer - Upload Firmware through Network (zephyr.md §4).
+- **Показать проект без входа в AppBlocks** (просмотрщик Tibbo, проверено 7 декабря 2026): файл проекта `.json`
+  лежит по открытому адресу (например raw.githubusercontent.com) - ссылка
+  `https://app.appblocks.io/app/project/embed?url=<адрес файла, закодированный как параметр URL>`. Открывается
+  только для чтения: плата с Tibbit, функции (Features) и логика по вкладкам, кнопка Open in AppBlocks. Работает и с
+  чужими файлами, не только Tibbo (проверено на примере скилла `greenhouse2_tpp3.json`). Страница разрешает встраивание
+  в `<iframe>` на любой сайт; Tibbo встраивает так: высота 640 px, на телефоне 480 px, без рамки. Файл должен быть
+  доступен по ссылке всем - приватный проект так не показать, и ссылку на файл с паролями и ключами не давай.
 - Для загрузки и отладки на устройстве нужен **Tibbo Desktop Extension** - настольная программа, через которую
   страница AppBlocks загружает прошивку в устройства Tibbo (так это описала Tibbo, ноябрь 2026); находит устройства
   в локальной сети. Windows - разрешить доступ к сети, macOS - разрешить Local Network Access в браузере.
@@ -51,7 +59,7 @@
 | Runtime | Платы | Особенности |
 |---|---|---|
 | **tios** | TPP2, TPP3, DS1101, DS1102, EM510 | Tibbo OS; Tibbit, LCD/клавиатура TPP2, DS Manager, 1-Wire. Одно событие за раз, остальные ждут. Сборка — .tpc/.pdb (Tibbo BASIC) |
-| **zephyr** | ESP32, nRF52840, Raspberry Pi Pico и др.; для TPP2/TPP3 Tibbo готовит (примеры на TPP2W(G2) уже есть) | Приоритетные очереди (срочные потоки вытесняют); SNMP, SMTP, MbedTLS, камера, SD-карта; через API не собрать. **Подробно и что говорить пользователю - zephyr.md** |
+| **zephyr** | TPP2/TPP3 (загрузка в плату как у TiOS), ESP32, nRF52840, Raspberry Pi Pico и др. | Приоритетные очереди (срочные потоки вытесняют); SNMP, SMTP, MbedTLS, камера, SD-карта; собирается только в облаке AppBlocks (кнопкой в редакторе, через API не собрать). **Подробно и что говорить пользователю - zephyr.md** |
 | micropython | часть Zephyr-плат (Pico) | |
 Сгенерированный код смотри через `ab_api.py code` (POST /api/projects/code). Для `tios` это Tibbo BASIC — его можно
 проверять скиллом tibbo-firmware.

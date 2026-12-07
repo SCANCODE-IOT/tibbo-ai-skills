@@ -21,7 +21,7 @@ and works with the AppBlocks Cloud API.
 | **Work with the cloud** | Lists projects and devices, downloads projects, generates firmware code, reads versions and workspaces. Any write - create/update projects, device variables, commands, **OTA**, workflows - happens only after your explicit "yes" to that exact call. |
 | **Use the editor** | In your browser, under your sign-in, read-first; Run, Deploy, OTA, save and delete only after confirmation. |
 
-Runtimes covered: **`tios`** (Tibbo BASIC for TPP2, TPP3, DS1101, DS1102, EM510), **`zephyr`** (Zephyr C; Tibbo is bringing it to TPP2/TPP3, see `references/zephyr.md`), `micropython`.
+Runtimes covered: **`tios`** (Tibbo BASIC for TPP2, TPP3, DS1101, DS1102, EM510), **`zephyr`** (Zephyr C; loads into TPP2/TPP3 like TiOS firmware, see `references/zephyr.md`), `micropython`.
 
 ## Contents
 

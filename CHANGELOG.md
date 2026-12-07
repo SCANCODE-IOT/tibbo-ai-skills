@@ -3,6 +3,31 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.6.1] - 2026-12-07
+
+**Zephyr on Tibbo boards: how to load it, how to go back to TiOS, as Tibbo explained it.**
+
+### AppBlocks
+- `zephyr.md` rewritten from Tibbo's answers to our questions (7 Dec 2026). A Zephyr build is a `.bin` that the TiOS
+  monitor loads like TiOS firmware: Run/Debug in the AppBlocks editor, or Device Explorer (Upload Firmware through Network) /
+  Tibbo Desktop Extension. It replaces TiOS; the monitor and MD + reset stay. To return to Tibbo BASIC,
+  load TiOS first, then the `.tpc`. The Zephyr compiler currently runs only in the AppBlocks cloud (no local build offered). A TiOS
+  project without custom Tibbo BASIC code most likely converts as is (Project -> Runtime; Tibbo's words, not verified
+  by us). Tibbo customers have run Zephyr devices for over
+  a year; Zephyr-only per Tibbo: SD card and audio Tibbits, HTTPS server on the device, TLS with RSA, advanced LCD
+  widgets.
+- The skill no longer tells users to avoid Zephyr on a TPS until Tibbo documents it. For a new AppBlocks project it
+  names both runtimes and their differences; it recommends Zephyr when the task needs a Zephyr-only feature.
+  Loading Zephyr is a reflash that replaces TiOS: the skill asks for the user's yes first.
+- **AppBlocks viewer** (`editor.md`): a public project `.json` opens read-only, without signing in, at
+  `app.appblocks.io/app/project/embed?url=<encoded URL>` (board, features, logic) and can be embedded in an `<iframe>`;
+  checked with Tibbo's gateway and our own example. Tibbo's industry solutions page (tibbo.com/store/tps/solutions.html)
+  noted in `tibbo-products.md`; project templates are to follow.
+- Kimi kit rules, `chat-pack/PROMPT.md` and the skill READMEs updated to match; Kimi zip rebuilt.
+
+### Firmware
+- `tide.md`: a board running Zephyr takes a Tibbo BASIC program only after TiOS is loaded back (with the user's yes).
+
 ## [2.6.0] - 2026-12-06
 
 **What Tibbo published in November and December 2026, and a checker that no longer rejects Tibbo's own projects.**

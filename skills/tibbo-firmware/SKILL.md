@@ -5,7 +5,7 @@ license: MIT (Tibbo reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Scripts need Python 3.9+ (standard library only). Network is optional.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.6.0"
+  version: "2.6.1"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
@@ -88,10 +88,11 @@ metadata:
 `var_<X>_update/_set`), - обычный проект TIDE: проверяй его как любой другой, но правки вноси в проект AppBlocks (скилл
 appblocks), иначе они пропадут при следующей генерации.
 
-**Zephyr.** Tibbo вводит на своих платах Zephyr (открытая RTOS) и активно его продвигает; TiOS и Tibbo BASIC
+**Zephyr.** Zephyr (открытая RTOS) уже работает на платах Tibbo, и Tibbo активно его продвигает; TiOS и Tibbo BASIC
 полностью поддерживаются. Zephyr на Tibbo - только через AppBlocks (Tibbo BASIC под Zephyr не компилируется, Tibbo C в
 новом компиляторе не планируется). Спрашивают о Zephyr, приоритетах задач, будущем TPS или выбирают среду для нового
-проекта - отвечай по `../appblocks/references/zephyr.md` (что даёт, что уже есть для TPP2, что говорить пользователю).
+проекта - отвечай по `../appblocks/references/zephyr.md` (что даёт, как загрузить в TPS и вернуться на TiOS, что
+говорить пользователю).
 
 ## 0. Перед началом уточни контекст
 
