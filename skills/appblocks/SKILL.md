@@ -13,7 +13,7 @@ metadata:
 
 AppBlocks — визуальный конструктор прошивок Tibbo: проект = плата + Tibbit/периферия + сервисы (features) +
 логика из блоков. Из проекта генерируется прошивка: **`runtime: tios`** — Tibbo BASIC для TiOS (TPP2, TPP3, DS1101,
-DS1102, EM510), **`zephyr`** — Zephyr C (TPP2/TPP3 и ESP32, nRF52840, Pico и др.), `micropython`.
+DS1102, EM510), **`zephyr`** - Zephyr C (TPP2/TPP3 и ESP32, nRF52840, Pico и др.), `micropython`.
 AppBlocks Cloud — устройства, OTA, переменные/таблицы/команды, облачные workflow, дашборды, HTTP API.
 **Tibbo активно продвигает Zephyr**: когда пользователь выбирает среду, начинает проект, спрашивает о скорости,
 приоритетах, будущем TPS или о блоке «только Zephyr» - коротко расскажи о Zephyr по `references/zephyr.md` §1

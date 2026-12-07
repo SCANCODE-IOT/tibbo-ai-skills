@@ -38,7 +38,8 @@
   в Debug — **Debug Console** и **Variables**; есть просмотр сгенерированного кода; меню Share/Export справа сверху.
 - **Run** (справа сверху): режим **Debug** (по умолчанию: отладочная прошивка, консоль, точки останова, устройство
   останавливается без связи с редактором, мигает зелёный LED) или **Deploy Release Version**. **Download Release
-  Binary** — .tpc для ручной загрузки через Device Explorer → Upload Application.
+  Binary** — .tpc для ручной загрузки через Device Explorer → Upload Application. Для проекта Zephyr это `.bin`, в
+  Device Explorer - Upload Firmware through Network (zephyr.md §4).
 - Для загрузки и отладки на устройстве нужен **Tibbo Desktop Extension** - настольная программа, через которую
   страница AppBlocks загружает прошивку в устройства Tibbo (так это описала Tibbo, ноябрь 2026); находит устройства
   в локальной сети. Windows - разрешить доступ к сети, macOS - разрешить Local Network Access в браузере.
