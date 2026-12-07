@@ -184,6 +184,10 @@ python3 scripts/tibbo_build.py --upload app.tpc --target COM3 --serial --yes # �
 - **TiOS tide-proxy без разрешения не перепрошивает:** если устройство не входит в режим загрузки (в Loader или TiOS не
   подходит), скрипт останавливается. Перепрошить TiOS вместе с программой - `--allow-tios <tios-*.bin>`, только после
   «да» пользователя (файл - из `Platforms\<платформа>\firmware`).
+- **На плате прошивка Zephyr** (проект AppBlocks): программу на Tibbo BASIC туда не загрузить, пока в плате нет TiOS.
+  По словам Tibbo, сначала загружают прошивку TiOS (Device Explorer → Upload Firmware through Network), потом `.tpc`.
+  Это перепрошивка - только после «да» пользователя; через `tibbo_device.py` на плате с Zephyr мы это не проверяли
+  (appblocks references/zephyr.md §4).
 - Нужно: компьютер в том же сегменте сети, что устройство (UDP broadcast, порт 65535; через роутер не найдёт),
   брандмауэр пропускает `node` по UDP. Облачная песочница агента сеть пользователя не видит - только агент на
   компьютере в этой сети. Проверка: `tibbo_device.py --doctor`.

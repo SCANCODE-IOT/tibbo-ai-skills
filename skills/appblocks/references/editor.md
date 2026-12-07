@@ -51,7 +51,7 @@
 | Runtime | Платы | Особенности |
 |---|---|---|
 | **tios** | TPP2, TPP3, DS1101, DS1102, EM510 | Tibbo OS; Tibbit, LCD/клавиатура TPP2, DS Manager, 1-Wire. Одно событие за раз, остальные ждут. Сборка — .tpc/.pdb (Tibbo BASIC) |
-| **zephyr** | ESP32, nRF52840, Raspberry Pi Pico и др.; для TPP2/TPP3 Tibbo готовит (примеры на TPP2W(G2) уже есть) | Приоритетные очереди (срочные потоки вытесняют); SNMP, SMTP, MbedTLS, камера, SD-карта; через API не собрать. **Подробно и что говорить пользователю - zephyr.md** |
+| **zephyr** | TPP2/TPP3 (загрузка в плату как у TiOS), ESP32, nRF52840, Raspberry Pi Pico и др. | Приоритетные очереди (срочные потоки вытесняют); SNMP, SMTP, MbedTLS, камера, SD-карта; собирается только в облаке AppBlocks (кнопкой в редакторе, через API не собрать). **Подробно и что говорить пользователю - zephyr.md** |
 | micropython | часть Zephyr-плат (Pico) | |
 Сгенерированный код смотри через `ab_api.py code` (POST /api/projects/code). Для `tios` это Tibbo BASIC — его можно
 проверять скиллом tibbo-firmware.
