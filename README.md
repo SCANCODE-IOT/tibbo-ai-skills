@@ -59,7 +59,7 @@ flowchart LR
     N --> B[tibbo_build.py: Tibbo's compiler]
     B --> D[tibbo_device.py: upload, run]
     F --> R[(TiOS API · 47 platforms<br/>libraries · 84 Tibbits)]
-    A --> K[(182 editor blocks · 79 projects<br/>Cloud API reference)]
+    A --> K[(186 editor blocks · 79 projects<br/>Cloud API reference)]
     T --> S[Board SVG + power budget]
     A --> L[Logic flow SVG]
 ```

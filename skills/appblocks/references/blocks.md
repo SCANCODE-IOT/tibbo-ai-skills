@@ -1,9 +1,9 @@
 # Блоки логики AppBlocks: порты, параметры, настройки
 
-Снято из реестра редактора app.appblocks.io (2026-12-06): 182 типов блоков, из них 137 в палитре и 45 скрытых (служебные и устаревшие, встречаются в старых проектах).
+Снято из реестра редактора app.appblocks.io (2026-12-16): 186 типов блоков, из них 141 в палитре и 45 скрытых (служебные и устаревшие, встречаются в старых проектах).
 Машинная версия - `data/registry.json` (её использует `ab_tool.py check` и `ab_tool.py lookup`). Пересборка: `scripts/extract_registry.js` в браузере на app.appblocks.io, затем `scripts/build_registry.py`.
 
-**Среда исполнения.** Блоков только для Zephyr - 58 (по разделам палитры: Math - 10, Inputs & I/O - 9, Network - 9, Data & Storage - 7, Strings - 7, Control - 6, Sound & LED - 4, Display - 3, Camera - 3): в столбце «Особенности» у них стоит «только Zephyr». **В проект на TiOS их ставить нельзя** - генератор кода AppBlocks отвечает на такой проект ошибкой 500 без объяснений (проверено блоками Square Root и String Trim); `ab_tool.py check` находит это заранее. «нужно: X» - что должно быть у платы или в проекте (camera, touch, network, TPP ...).
+**Среда исполнения.** Блоков только для Zephyr - 62 (по разделам палитры: Math - 10, Inputs & I/O - 9, Network - 9, Data & Storage - 7, Strings - 7, Control - 6, Sound & LED - 5, Display - 3, Time & Scheduling - 3, Camera - 3): в столбце «Особенности» у них стоит «только Zephyr». **В проект на TiOS их ставить нельзя** - генератор кода AppBlocks отвечает на такой проект ошибкой 500 без объяснений (проверено блоками Square Root и String Trim); `ab_tool.py check` находит это заранее. «нужно: X» - что должно быть у платы или в проекте (camera, touch, network, TPP ...).
 
 Как читать: **Входы/Выходы** - `portId` для `node_link` (SOURCE_PORT/TARGET_PORT) и параметры, которые порт передаёт следующему блоку (`{{$имя}}`) или принимает в ARGUMENTS (TARGETPARAM). **Настройки** - поля `settings` узла: `ID`→ref - ID элемента этого типа (variable, timer, tbl_table…), [варианты] - допустимые значения (`значение=подпись`), =… - значение по умолчанию. Общие поля (ID, DISPLAY_NAME, X, Y, GROUP, INPUTS, OUTPUTS, ARGUMENTS) не повторяются. **ASYNC** - после блока параметры предыдущих блоков недоступны (editor.md §4). Feature - сервис, который должен быть включён в проекте.
 
@@ -72,11 +72,14 @@
 | `node_timer_completed` | On Timer Completed | - | `timer_complete` | `TIMER`→timer | timers |  |
 | `node_time_interval` | On Time Period | - | `timer_tick` | `INTERVAL` number =1 (0.1..65535) |  | срабатывает каждые N+1 тиков по 10 мс: 0,5 с -> 0,51 с (generated-code.md) [генерация 2026-10-22] |
 | `node_cron_event` | On Scheduled Event | - | `cron_expired` | `SCHEDULE`→crontab | cron | только TiOS, Zephyr |
+| `node_ptp_tick` | On Synchronized Tick | - | `ptp_tick`(cycle:dword, tick_time:datetime, tick_ms:word) | `PERIOD_MS` stringvariable =1000; `PHASE_MS` stringvariable =0; `ONLY_WHEN_SYNCED` [1=Yes\|0=No] =1 | ptp | только Zephyr |
+| `node_ptp_sync_changed` | On PTP Sync Changed | - | `ptp_sync_changed`(synced:boolean, is_master:boolean, offset_us:long) | `CHANGE` [any=Synchronized or lost\|synchronized=Synchronized\|lost=Lost] =any | ptp | только Zephyr |
 | `node_timer_start` | Timer Start | `timer_start`(time:word) | `done` | `TIMER`→timer; `REPEAT` [false=No\|true=Yes] =false |  |  |
 | `node_timer_stop` | Timer Stop | `timer_stop` | `done` | `TIMER`→timer |  |  |
 | `node_time_delay` | Delay (seconds) | `delay_start` | `delay_elapsed` | `DURATION` stringvariable =1 (0.1..65535) |  | ASYNC |
 | `node_datetime` | Get Current DateTime | `timestamp_get` | `timestamp_now`(time_now:datetime) | - |  |  |
 | `node_datetime_format` | DateTime/Time Formatter | `time_format`(time_variable:datetime) | `time_str`(time_str:string) | `FORMAT` =YYYY-MM-DD hh:mm:ss tt |  |  |
+| `node_ptp_run_at` | Run At PTP Time | `ptp_schedule`, `ptp_cancel` | `on_time`(scheduled_time:datetime, late_us:long), `missed`(scheduled_time:datetime, late_us:long) | `MODE` [boundary=Next aligned boundary\|time=Date and time] =boundary; `BOUNDARY_MS` stringvariable =10000; `TIME` stringvariable; `OFFSET_MS` stringvariable =0; `REQUIRE_SYNC` [1=Yes\|0=No] =1 | ptp | ASYNC; только Zephyr |
 
 ## Inputs & I/O
 
@@ -142,7 +145,8 @@
 |---|---|---|---|---|---|---|
 | `node_pat` | LED Pattern | `pat.play`(patternstring:string) | `done` | `CANINT` [PL_PAT_NOINT=Cannot Interrupt\|PL_PAT_CANINT=Can Interrupt] =PL_PAT_CANINT |  |  |
 | `node_beep` | Buzzer Pattern | `beep.play`(patternstring:string) | `done` | `CANINT` [PL_PAT_NOINT=Cannot Interrupt\|PL_PAT_CANINT=Can Interrupt] =PL_PAT_CANINT; `FREQ` stringvariable =2700 |  | только TiOS, Zephyr; нужно: TPP |
-| `node_play_sound` | Play Audio File | `play_sound` | `done` | `SOURCE` [sound=Built-in sound\|file=File] =file; `SOUND`→sound; `FILEPATH` stringvariable =/lfs/; `FORMAT` [auto=Auto (from the file name)\|wav=WAV\|mp3=MP3] =auto; `LOOP` boolean =0; `VOLUME` number =100 (..100) |  | ASYNC; только Zephyr; нужно: audio_out |
+| `node_play_sound` | Play Audio File | `play_sound` | `done` | `SOURCE` [sound=Built-in sound\|file=File] =file; `SOUND`→sound; `FILEPATH` stringvariable =/lfs/; `FORMAT` [auto=Auto (from the file name)\|wav=WAV\|mp3=MP3] =auto; `LOOP` boolean =0; `VOLUME` stringvariable =100 |  | ASYNC; только Zephyr; нужно: audio_out |
+| `node_ptp_play_at` | Play At PTP Time | `ptp_schedule`, `ptp_cancel` | `started`(scheduled_time:datetime, late_us:long), `missed`(scheduled_time:datetime, late_us:long), `finished`(skipped_ms:long) | `SOURCE` [sound=Built-in sound\|file=File] =file; `SOUND`→sound; `FILEPATH` stringvariable =/lfs/; `FORMAT` [auto=Auto (from the file name)\|wav=WAV\|mp3=MP3] =auto; `VOLUME` stringvariable =100; `MODE` [boundary=Next aligned boundary\|time=Date and time] =boundary; `BOUNDARY_MS` stringvariable =10000; `TIME` stringvariable; `OFFSET_MS` stringvariable =0; `REQUIRE_SYNC` [1=Yes\|0=No] =1; `READ_AHEAD` [512=1 KB (23 ms at 22 kHz)\|1024=2 KB (46 ms at 22 kHz)\|2048=4 KB (93 ms at 22 kHz)\|4096=8 KB (186 ms at 22 kHz)] =2048 | ptp | ASYNC; только Zephyr; нужно: audio_out |
 | `node_stop_sound` | Stop Audio | `stop_sound` | `done` | - |  | только Zephyr; нужно: audio_out |
 | `node_audio_play_buffer` | Play Audio Buffer | `play_buffer` | `queued`, `dropped` | `BUFFER`; `SAMPLE_RATE` [8000=8 kHz\|16000=16 kHz\|22050=22.05 kHz\|24000=24 kHz\|32000=32 kHz\|44100=44.1 kHz\|48000=48 kHz] =8000; `CHANNELS` [1=Mono\|2=Stereo (interleaved)] =1; `VOLUME` number =80 (..100) |  | только Zephyr; нужно: audio_out |
 | `node_audio_record` | Record Audio | `record_start`, `record_stop` | `audio`(audio:buffer, level:byte) | `SAMPLE_RATE` [8000=8 kHz\|16000=16 kHz\|22050=22.05 kHz\|24000=24 kHz\|32000=32 kHz\|44100=44.1 kHz\|48000=48 kHz] =8000; `CHUNK_MS` number =20 (5..100); `INPUT` [3=Microphone and line\|2=Microphone (MIC2)\|1=Line in (LINE1)] =3; `GAIN` number =24 (..59); `CHANNEL` [AUDIO_CAPTURE_MIX=Left and right mixed\|AUDIO_CAPTURE_LEFT=Left\|AUDIO_CAPTURE_RIGHT=Right] =AUDIO_CAPTURE_MIX; `DEBUG_PRINT` boolean =0 |  | ASYNC; только Zephyr; нужно: audio_in |

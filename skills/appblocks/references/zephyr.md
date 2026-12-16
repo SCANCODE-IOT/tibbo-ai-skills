@@ -13,7 +13,8 @@ SNMP, SMTP); работает не с платой Tibbo (ESP32, nRF52840, Raspb
 - **AppBlocks генерирует проект Zephyr**: читаемый код на C, файлы сборки (CMake, Kconfig, west), описание железа
   (devicetree overlay). Код можно скачать. Динамической памяти нет - как в TiOS. **Компилятор Zephyr - только в
   облаке AppBlocks**: способа собрать проект у себя Tibbo пока не даёт (для этого нужен весь набор инструментов Zephyr),
-  поэтому проект Zephyr собирают кнопкой в редакторе (ответ Tibbo, 7 декабря 2026).
+  поэтому проект Zephyr собирают в облаке: кнопкой в редакторе (ответ Tibbo, 7 декабря 2026) или с 17 декабря и через
+  API (`ab_api.py build`, §4).
 - **Tibbo делает ставку на Zephyr** (объявление «AppBlocks Is Coming to Zephyr», 5 марта 2026). **TiOS и TPS при
   этом полностью поддерживаются**: «nothing is changing there». **Zephyr на платах Tibbo уже работает**: по словам
   Tibbo, многие её клиенты используют устройства на Zephyr больше года (ответ Tibbo, 7 декабря 2026). Загрузка - §4.
@@ -81,7 +82,7 @@ SNMP, SMTP); работает не с платой Tibbo (ESP32, nRF52840, Raspb
   - Простое задание (опрос нескольких регистров Modbus раз в секунду) почти всё время ждёт ответа устройства, разницу
     в скорости сред там, по словам Tibbo, вряд ли заметят.
 
-- **Только Zephyr**: 58 блоков логики (вся тригонометрия, корень, степень, округление, часть операций со строками,
+- **Только Zephyr**: 62 блока логики (вся тригонометрия, корень, степень, округление, часть операций со строками,
   буферы, файлы, камера, WebSocket, запись и воспроизведение звука, сенсорные виджеты LCD и другие - в blocks.md
   пометка «только Zephyr»), 9 функций (SNMP-агент, SMTP-клиент, WebSocket-клиент, поток с камеры, файлы, звуки,
   матрица кнопок `gpio_matrix`, флеш-память и её разделы), 18 периферий (UART `serial`, кнопка, светодиод, SD-карта
@@ -93,9 +94,12 @@ SNMP, SMTP); работает не с платой Tibbo (ESP32, nRF52840, Raspb
   WebSocket Send) и клиент (`websocket_client`); звук - `node_audio_record` (запись с микрофона или линейного входа,
   у Tibbit #48 теперь есть и `audio_in`), `node_audio_play_buffer`, встроенные звуки `sounds` и выбор источника в Play
   Audio File; матрица кнопок до 8×8; DS18B20 и 1-Wire; вход ШИМ; индикатор TM1637; серво непрерывного вращения;
-  у AppBlocks Cloud Metric режим «Keep until delivered» (хранить до доставки). После 6 декабря: в файле Email
-  Notifier от 15 декабря есть функция `ptp` (синхронизация времени по PTP: роль, домен, PPS, порог захвата в мкс) -
-  в снимке реестра скилла её ещё нет, для какой среды она, не проверено. У `datasheet_pages` появились поля
+  у AppBlocks Cloud Metric режим «Keep until delivered» (хранить до доставки). **Снимок 16 декабря:** функция
+  `ptp` - синхронизация времени по сети, PTP / IEEE 1588 (только Zephyr, нужен Ethernet; роль: автоматически, только
+  ведомый или главный; аппаратные или программные метки времени; выход PPS на пин), и 4 блока: On Synchronized Tick
+  (такт по общему времени), On PTP Sync Changed (синхронизация есть или потеряна), Run At PTP Time и Play At PTP Time
+  (действие или звук в заданный момент общего времени - например, одновременно на нескольких устройствах). У Tibbit
+  #48 появился размер выходного буфера звука, громкость в Play Audio File теперь можно задать переменной. У `datasheet_pages` появились поля
   названия продукта, применений и краткого описания. Ещё ШИМ, серво и дисплеи SSD1306/ST7789
   есть в Zephyr и MicroPython, но не в TiOS. Точные списки: `features.md`, `blocks.md`, поле `runtimes` в
   `data/registry.json`.
@@ -147,9 +151,13 @@ SNMP, SMTP); работает не с платой Tibbo (ESP32, nRF52840, Raspb
 - **Попробовать Zephyr на TPS без железа** - симулятор плат TPP на Renode от Tibbo (github.com/tibbotech/tide-proxy,
   папка `sim`, запуск в Docker): исполняет `zephyr.elf` для tpp2g2/tpp3g2/tpp2g3/tpp3g3 без изменений, берёт плату и
   Tibbit прямо из JSON проекта AppBlocks. Подробно - tibbo-firmware references/tide.md §4a.
-- **Через API собрать проект Zephyr нельзя**: `/api/projects/code` отдаёт для Zephyr шаблон, где метки вида
-  `/****MAIN****/` не заполнены (код логики подставляет редактор), и сборка падает на CMake. `ab_api.py code` и
-  `build` об этом предупреждают. Проект Zephyr собирай и загружай в редакторе AppBlocks.
+- **Сборка Zephyr через API** (`ab_api.py build --cloud-ok`): 16 ноября 2026 `/api/projects/code` отдавал для Zephyr
+  шаблон с пустыми метками `/****MAIN****/`, и сборка падала на CMake. **17 декабря 2026 перепроверено: работает.**
+  Email Notifier Tibbo (TPP2W(G2), свои блоки и сервисы): код с заполненной логикой (`main.cpp` около 594 КБ),
+  сборка Zephyr завершилась, флеш занят на 63%, ОЗУ на 97% (из вывода сборщика); на выходе `zephyr.bin` (660 388 байт)
+  и Intel HEX. `ab_api.py build --out имя` сохраняет `имя.bin` и `имя.hex`. Сборку проверили, загрузку этого файла в
+  плату - нет: в плату надёжнее кнопкой Run/Debug в редакторе. Если `ab_api.py code` найдёт пустые метки, он
+  предупредит (значит, генератор снова отдаёт шаблон).
 - **Tibbo уже публикует проекты Zephyr для TPP2W(G2)**: 6 из 79 примеров appblocks.io - `modbusmqtt`
   (ModbusMQTTGateway, он же `examples/ModbusMQTTGateway.json`), `modbusgateway`, `cold_chain_logger`, `http-post-tls`,
   `http-server-tls`, `web-console-roles` (examples-index.md). Это TLS, MQTT, Modbus, роли веб-консоли - то, что Tibbo
@@ -207,7 +215,8 @@ SNMP, SMTP); работает не с платой Tibbo (ESP32, nRF52840, Raspb
 - appblocks.io/zephyr - платы, 10-20× быстрее интерфейсы, статическая память.
 - appblocks.io/compare/appblocks-vs-hand-written-zephyr, appblocks.io/docs/features/flash_devices, docs/hardware/boards.
 - zephyrproject.org - лицензия, платы, выпуски.
-- Генератор и сборщик AppBlocks через API (16 ноября 2026): описания плат `tibbo/*`, `convert_to_tios.js`, `west build`.
+- Генератор и сборщик AppBlocks через API (16 ноября 2026): описания плат `tibbo/*`, `convert_to_tios.js`, `west build`;
+  17 декабря 2026 - сборка проекта Zephyr Email Notifier через API прошла.
 - 79 опубликованных проектов appblocks.io (examples-index.md, 16 ноября 2026): 6 на Zephyr, все для TPP2W(G2).
 - Реестр редактора AppBlocks (`data/registry.json`, снимок 6 декабря 2026): поле `runtimes`.
 - github.com/tibbotech: modbus-mqtt-gateway-appblocks, snmp_modbus_gateway, modbus-gateway-appblocks, alarm_notifier

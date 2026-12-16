@@ -24,6 +24,14 @@ EM2206W.**
   EEPROM limit of 2040 bytes, timer resolution on TiOS (10 ms, 500 ms with Wi-Fi); "10-20 times faster" only with
   Tibbo's own caveat. The menu path for changing the runtime differs between Tibbo's answer and the docs: both are
   given, a copy is recommended. #48 and #49: deprecated in the Tibbit list, offered by AppBlocks for Zephyr.
+- Editor registry refreshed on 16 Dec 2026 (186 blocks, 62 of them Zephyr only): new `ptp` feature (time sync over
+  PTP / IEEE 1588, Zephyr, Ethernet) with 4 blocks; Tibbit #48 output buffer size; volume of Play Audio File can be a
+  variable. `extract_registry.js` rewritten for the editor's new bundler (the old one looked for webpack). The
+  Wi-Fi module is still listed for G2 boards only.
+- `ab_api.py build` builds Zephyr projects in Tibbo's cloud again: checked on 17 Dec 2026 with Tibbo's Email Notifier
+  (logic filled in, build completed, `zephyr.bin` 660,388 bytes and Intel HEX saved with `--out`). In November the API
+  returned an empty template for Zephyr. Loading that file into a board was not tested; the editor's Run/Debug stays
+  the recommended way. MicroPython is still refused.
 - Rule for Tibbo's upcoming project templates on GitHub: use them as a base like recipes, address not invented.
 - `ab_tool.py tps` without `--vin` prints a hint about the 12 V adapter in Board Settings (APR-P0008/9/10). The adapter
   is the editor default, so the voltage is still asked, not assumed.

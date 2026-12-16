@@ -1,6 +1,6 @@
 # Feature, сервисы, элементы, виджеты и периферия AppBlocks
 
-Снято из реестра редактора app.appblocks.io (2026-12-06). Машинная версия - `data/registry.json`.
+Снято из реестра редактора app.appblocks.io (2026-12-16). Машинная версия - `data/registry.json`.
 Значения - как в экспорте JSON (`settings`). [варианты] - допустимые значения (`значение=подпись`), =… - по умолчанию, (min..max) - пределы, `ref` - ID элемента этого типа. Скрытые поля (hidden) редактор заполняет сам и здесь не показаны.
 
 ## Feature проекта (шаг Features)
@@ -30,6 +30,7 @@
 | `lcd` | LCD for TPP2 | `ENABLED` [0=Disabled\|1=Enabled] =0; `BACKCOLOR` COLOR =#000000; `FORECOLOR` COLOR =#ffffff; `LOGFONT` [LCD_STD_FONT=Standard Font\|LCD_SMALL_FONT=Small Font] =LCD_SMALL_FONT; `DISPLAY_REFRESH_MS` number =30 (1..1000); `WIDGETS` array; `SCREENS`→display_screen; `IMAGES`→lcd_image; `GROUPS`→luis_group; `TABLES`→console_table_item | нужно: TPP2W(G2) или TPP2W(G3), TPP; zephyr: свои настройки; micropython: свои настройки |
 | `net` | Ethernet | `ENABLED` [0=Disabled\|1=Enabled] =0; `DHCP` [0=Disabled\|1=Enabled] =1; `IP` IP =1.0.0.1; `NM` IP =255.255.255.0; `GI` IP =1.0.0.1 | нужно: ethernet; даёт: network |
 | `peripheral_wiring` | Peripheral Wiring | `ENABLED` boolean =1; `LAYOUT_DATA`; `CUSTOM_SHAPES`; `CUSTOM_GROUPS` |  |
+| `ptp` | Time Sync (PTP / IEEE 1588) | `ENABLED` [0=Disabled\|1=Enabled] =0; `ROLE` [auto=Automatic (best master)\|follower=Follower only\|grandmaster=Preferred grandmaster] =auto; `TIMESTAMPING` [auto=Automatic\|hardware=Hardware (Ethernet controller)\|software=Software] =auto; `DOMAIN` number =0 (..127); `SET_SYSTEM_CLOCK` [0=No\|1=Yes] =1; `PPS_PIN` pin; `PPS_WIDTH_MS` number =100 (1..900); `PRIORITY1` number =128 (..255); `PRIORITY2` number =128 (..255); `SYNC_INTERVAL` [-3=1/8 second\|-2=1/4 second\|-1=1/2 second\|0=1 second\|1=2 seconds] =0; `LOCK_THRESHOLD_US` number =200 (1..100000); `LOG_LEVEL` [0=None\|1=Error\|2=Warn\|3=Info\|4=Debug] =2 | только Zephyr; нужно: ethernet, network; даёт: ptp, time |
 | `smtp_client` | E-Mail (SMTP Client) | `ENABLED` [0=Disabled\|1=Enabled] =0; `SERVER`; `PORT` number =465 (1..65535); `SECURITY` [none=None\|starttls=STARTTLS\|tls=SSL/TLS] =tls; `FROM_ADDRESS`; `AUTH_METHOD` [none=None\|plain=PLAIN\|login=LOGIN] =login; `USERNAME`; `PASSWORD` password; `HTML_TEMPLATE` file; `TIMEOUT` number =10000 (..120000); `LOG_LEVEL` [0=None\|1=Error\|2=Warn\|3=Info\|4=Debug] =3 | только Zephyr; нужно: network |
 | `snmp_agent` | SNMP Agent | `ENABLED` [0=Disabled\|1=Enabled] =0; `PORT` number =161 (1..65535); `READ_COMMUNITY` =public; `WRITE_COMMUNITY` =private; `OBJECTS`→snmp_object; `SYSDESCR` =Tibbo Device; `SYSOBJECTID` =1.3.6.1.4.1.20738; `SYSCONTACT`; `SYSNAME`; `SYSLOCATION`; `V3_ENABLED` [0=Disabled\|1=Enabled] =0; `USERS`→snmp_user; `OBJECT_CAPACITY` number =16 (..256); `LOG_LEVEL` [0=None\|1=Error\|2=Warn\|3=Info\|4=Debug\|5=Verbose] =4 | только Zephyr; нужно: network |
 | `socket` | Socket | `SOCKETS`→socket_connection | только TiOS, Zephyr |
@@ -186,7 +187,7 @@ CONFIG_MBEDTLS_HEAP_SIZE=1638 | только Zephyr |
 | `tibbit_45_2` | Tibbit 45_2 | - |  |
 | `tibbit_45_3` | Tibbit 45_3 | - |  |
 | `tibbit_46` | Tibbit 46 | - |  |
-| `tibbit_48` | Tibbit 48 | `NAME` name | нужно: TPP; даёт: audio_out, audio_in |
+| `tibbit_48` | Tibbit 48 | `NAME` name; `OUTPUT_BLOCK` [32=8 KB (32 frames)\|16=4 KB (16 frames)] =32 | нужно: TPP; даёт: audio_out, audio_in |
 | `tibbit_49` | Tibbit 49 | `NAME` name; `MOUNT_POINT` =/SD: | нужно: TPP; даёт: flash_partition |
 | `tibbit_52` | Tibbit 52 | `NAME` name; `USESSI` [YES=I2C mode\|NO=Direct I/O (bit-banging)] =NO |  |
 | `tibbit_53` | Tibbit 53 | `NAME` name; `USESSI` [YES=I2C mode\|NO=Direct I/O (bit-banging)] =NO |  |

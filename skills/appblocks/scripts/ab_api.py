@@ -18,9 +18,10 @@ Read-only (safe):
   tls                                  which CA store is used for HTTPS and whether api.appblocks.io verifies
 Generate (sends the project to AppBlocks, changes nothing in the account):
   code <project.json> --cloud-ok --outdir DIR  POST /api/projects/code -> generated firmware sources
-  build <project.json> --cloud-ok [--release] [--out prefix]  code + POST /api/projects/build: Tibbo's TIDE compiler (tios),
-                                       prints errors/warnings, exit 1 if it does not compile; --out saves prefix.tpc.
-                                       Zephyr/MicroPython projects: refused (the API gives a template, see zephyr.md)
+  build <project.json> --cloud-ok [--release] [--out prefix]  code + POST /api/projects/build: Tibbo's compiler
+                                       (TIDE for tios, Zephyr toolchain for zephyr, checked 17 Dec 2026), prints
+                                       errors/warnings, exit 1 if it does not compile; --out saves prefix.tpc (tios) or
+                                       prefix.bin + prefix.hex (zephyr). MicroPython projects: refused (not checked)
 Write (needs the user's explicit yes for this exact call; add --yes):
   create <project.json> [--workspace W] --yes      POST /api/projects
   update <id> <project.json> --yes                 PUT  /api/projects/:id
@@ -37,10 +38,12 @@ def utf8_stdio():
             pass
 
 BASE = os.environ.get("APPBLOCKS_BASE", "https://api.appblocks.io").rstrip("/")
-# Checked 16 Nov 2026: for runtime zephyr /api/projects/code returns the project template with /****MAIN****/-style
-# marks left empty (the editor fills them), and /api/projects/build then fails in CMake.
-ZEPHYR_API_NOTE = ("проект для среды %s: генератор AppBlocks через API отдаёт для неё шаблон с незаполненными метками "
-                   "/****...****/ (код логики подставляет редактор), %s. Собирай и загружай в редакторе AppBlocks; "
+# 16 Nov 2026: for runtime zephyr /api/projects/code returned a template with empty /****MAIN****/ marks and the build
+# failed in CMake. Checked again 17 Dec 2026: the code comes back filled (Email Notifier: main.cpp 594 KB, own blocks
+# included) and /api/projects/build completes for TPP2W(G2) (zephyr.bin 660,388 bytes + Intel HEX). MicroPython: not
+# checked, still refused.
+ZEPHYR_API_NOTE = ("проект для среды %s: сборку через API для неё мы не проверяли (генератор мог отдать шаблон с "
+                   "незаполненными метками /****...****/), %s. Собирай и загружай в редакторе AppBlocks; "
                    "проверка проекта - ab_tool.py check. Подробнее - references/zephyr.md")
 
 
@@ -294,8 +297,9 @@ def main():
         sys.exit(CLOUD_NOTE)
     elif c == "build":
         proj = json.load(open(a[1], encoding="utf-8"))
-        if (proj.get("runtime") or "tios") != "tios":
-            sys.exit(ZEPHYR_API_NOTE % (proj.get("runtime"), "собрать его через API нельзя"))
+        rt = proj.get("runtime") or "tios"
+        if rt not in ("tios", "zephyr"):
+            sys.exit(ZEPHYR_API_NOTE % (rt, "собрать его через API нельзя"))
         files = call("POST", "/api/projects/code", {"params": {"project": proj, "debug": "--release" not in a}}, auth=bool(key(False)))
         # the build service wants "on"/"off": a JSON boolean (even false) gives a DEBUG build
         body = {"command": "build", "files": files, "debug": "off" if "--release" in a else "on",
@@ -313,8 +317,18 @@ def main():
         tpc = r.get("tpc") or r.get("binary")
         if ok and tpc and opt(a, "--out"):
             data = bytes(tpc["data"]) if isinstance(tpc, dict) else tpc.encode("latin-1")
-            open(opt(a, "--out") + ".tpc", "wb").write(data)
-            print("сохранено:", opt(a, "--out") + ".tpc")
+            # tios: the TiOS application (.tpc); zephyr: the firmware image zephyr.bin, plus Intel HEX for a programmer
+            ext = ".bin" if rt == "zephyr" else ".tpc"
+            open(opt(a, "--out") + ext, "wb").write(data)
+            print("сохранено:", opt(a, "--out") + ext)
+            hx = r.get("hex")
+            if rt == "zephyr" and isinstance(hx, dict) and hx.get("data"):
+                open(opt(a, "--out") + ".hex", "wb").write(bytes(hx["data"]))
+                print("сохранено:", opt(a, "--out") + ".hex")
+            if rt == "zephyr":
+                print("Это прошивка Zephyr: в плату она загружается как прошивка TiOS (Device Explorer → Upload Firmware "
+                      "through Network) и заменяет TiOS. Только после «да» пользователя. Загрузку файла из API мы не "
+                      "проверяли - надёжнее кнопка Run/Debug в редакторе (references/zephyr.md §4).")
         size = len(tpc["data"]) if isinstance(tpc, dict) and "data" in tpc else None
         print(("компиляция: OK" + (f", {size} байт" if size else "")) if ok else "компиляция: ОШИБКА")
         if not ok and "undeclared identifier" in out:
