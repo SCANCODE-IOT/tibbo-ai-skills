@@ -38,11 +38,14 @@
 | `references/examples-index.md` | **Все 79 проектов appblocks.io**: плата, среда, Tibbit по сокетам, сервисы, итог `check` и сборки компилятором Tibbo. Собирается `tools/build_examples_index.py`. |
 | `references/catalog-examples.md` | Как блоки и Tibbit используются в проектах appblocks.io (59 типов узлов, 28 Tibbit): типичные связки, аргументы, сокеты. |
 | `references/generated-code.md` | Что генерирует AppBlocks для `tios`: файлы проекта TIDE, процедуры `var_X_*`, маркеры вставки кода. |
+| `references/snmp.md` | SNMP: функция SNMP Agent (только Zephyr), OID шлюза Tibbo, запись через SET, v2c и v3, проверка `snmpget`/`snmpwalk`/`snmpset`, Zabbix. |
+| `references/instruction-template.md` | Шаблон инструкции к проекту по образцу руководств Tibbo. |
 | `references/mqtt.md` | MQTT: feature `mqtt` и блоки, IP брокера как настройка устройства, поведение библиотеки (без связи публикации теряются, переподключение), свой брокер Mosquitto, приёмник на компьютере. |
 | `references/api.md` | AppBlocks Cloud API: авторизация, проекты (код, сборка, версии, OTA, бандлы), устройства, группы, рабочие пространства, workflow, дашборды. |
 | `scripts/ab_tool.py` | Офлайн-инструмент для проектов (см. ниже). |
 | `data/registry.json` | Реестр редактора в компактном виде; обновление - `scripts/extract_registry.js` (в браузере на app.appblocks.io, только чтение) и `scripts/build_registry.py`. |
 | `scripts/ab_api.py` | Клиент облачного API (см. ниже). |
+| `examples/tibbo_*.json` | Копии готовых продуктов Tibbo (с разрешения Tibbo, декабрь 2026): шлюзы Modbus → MQTT (TPP2W(G3), 5 артикулов), Modbus ↔ SNMP, Modbus TCP → 4×RTU с LCD, e-mail оповещатель на 16 входов. |
 | `examples/` | 6 проектов Tibbo: Modbus-шлюз с LCD на 4×RS485 и шлюз Modbus→MQTT (Zephyr), полив, контроль доступа, гидропоника (TPP3), контроль уровня воды с облаком; а также `greenhouse2_tpp3.json` (TOTAL SMART SCHOOL GREENHOUSE 2: полив «цикл и замачивание» с блокировками, контроль связи Modbus и тока насосов, настройки в EEPROM, веб-панель устройства с кнопками; 0 ошибок в редакторе, компилируется в TIDE), `greenhouse2_logger.py` (MQTT → SQLite → графики на компьютере; нужны paho-mqtt и matplotlib) и `greenhouse2_instruction.md` (инструкция для пользователей: пусконаладка, насосы, бак, тревоги). |
 | `tests/run.sh` | Офлайн-тесты на примерах, включая связку с `tps_check.py`. |
 
