@@ -210,7 +210,7 @@ HINTS = [
      "а src_lib_ver - установленная версия (например 2_01_05)"),
     (r"unable to find include file '(.*?)'", "нет файла {0}: добавьте его в папку проекта и секцией [fileN] в .tpr"),
     (r"invalid platform|referes to invalid platform",
-     "в .tpr нет строки platform=<точное имя> или такой платформы нет: имена - в references/platforms.md"),
+     "в .tpr нет строки platform=<точное имя> или такой платформы нет: имена - в references/platforms.md. Если платформа там есть, она только в новых файлах платформ Tibbo (EM2206W и др.): --setup-node --yes --latest-platforms"),
     (r"'(\w+)' is not member of '(\w+)' object",
      "у объекта {1} нет {0} на этой платформе: python3 scripts/tibbo_lint.py --platform подскажет похожее имя; "
      "список - references/tios-api.md"),

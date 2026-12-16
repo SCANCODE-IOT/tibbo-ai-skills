@@ -123,7 +123,7 @@ def main():
         ed = "—" if ed is None and rt != "tios" else ("0 ошибок" if not ed else ed)
         rows.append((name, kind.get(name, ""), d.get("name") or name, d.get("device") or "", rt,
                      " ".join(f"S{s}:#{m}" for s, m in tb), ", ".join(svc), nodes, st, warns,
-                     bres.get(name, "Zephyr - через API не собрать" if rt != "tios" else "не собирали"), ed))
+                     bres.get(name, "Zephyr - не собирали" if rt != "tios" else "не собирали"), ed))
     boards = collections.Counter(r[3] for r in rows)
     rts = collections.Counter(r[4] for r in rows)
     built = collections.Counter(r[10].split(":")[0] for r in rows)
@@ -145,7 +145,7 @@ def main():
          "  открытии (format.md §4). Но если собираешь файл через API (`ab_api.py build`), внеси исправления в файл.",
          "- **Редактор** - ошибки, которые остаются после проверки редактора (их он не исправит; вкладка Problems). Проверку",
          "  запускали кодом самого редактора вне его окна - в редакторе список может немного отличаться.",
-         "- **Сборка** - компилятор Tibbo после проверки редактора. Zephyr через API не собрать (zephyr.md §4) - собирай в редакторе.",
+         "- **Сборка** - компилятор Tibbo после проверки редактора. Zephyr: 17 декабря 2026 через API собрался один проект (Email Notifier, zephyr.md §4), примеры из таблицы не пересобирали.",
          "",
          "Сокеты Tibbit смотри в столбце «Tibbit»: в проектах Tibbo источник питания почти всегда в S11 + #18 в S12 на TPP2 и",
          "S25 + #18 в S26 на TPP3 (power.md §2a скилла tibbo-firmware). В публичных примерах встречаются логин и пароль",

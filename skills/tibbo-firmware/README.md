@@ -30,7 +30,7 @@ so they survive the next generation.
 |---|---|
 | `SKILL.md` | Instructions the agent follows: context questions, Tibbo BASIC facts, TiOS execution model, library rules, workflow, review checklist, debugging, visualisation. |
 | `references/tios-api.md` | Every property, method, event and enum of TiOS objects: `sys io net sock ser romfile stor fd wln bt tls i2c ssi adc pwm kp lcd beep pat button rtc ppp pppoe`, with G3/WM2000/WS110x differences. |
-| `references/platforms.md` | 46 platforms: available objects, ROM/RAM, TiOS version, exact `PL_IO_NUM_*` and line-to-socket mapping, `PLATFORM_ID` symbols. |
+| `references/platforms.md` | 47 platforms: available objects, ROM/RAM, TiOS version, exact `PL_IO_NUM_*` and line-to-socket mapping, `PLATFORM_ID` symbols. |
 | `references/libraries.md` | Tibbo libraries (STG, sock, DHCP, DNS, Wi-Fi, MQTT, HTTP, Modbus, SNTP, cellular, `tbtNN` Tibbit drivers…): `#define` options, API, required `callback_*`. |
 | `references/project-and-libs.md` | `.tpr` format, what the generated project looks like, "library → event" hook table, `settings.txt`, Wi-Fi and TLS patterns. |
 | `references/recipes.md`, `recipes/` | **23 complete projects** compiled by Tibbo's compiler (21 in Tibbo BASIC, 2 in Tibbo C; 21 and 22 are field-grade: Modbus RTU master and a settings page; 23 replaces the TLS root certificate over the network and needs Tibbo's current platform files): Modbus TCP slave, HTTP and HTTPS clients, Bluetooth, LCD with keypad, TCP server and client, DHCP, Wi-Fi, RS232-to-TCP, Modbus RTU master, MQTT, web server, settings, relays and inputs, SNTP, flash disk log, buttons and LEDs. |
@@ -42,7 +42,7 @@ so they survive the next generation.
 | `references/power.md` | Power supply rules and common mistakes. |
 | `references/github-map.md` | Which `tibbotech` repository to look at for a task (CA-* examples, Modbus, MQTT, TLS, Linux LTPP3). |
 | `data/tibbits.json`, `data/boards.json` | Machine-readable Tibbit catalog and board definitions (TPP2, TPP3, LTPP3(G2)) used by the scripts. |
-| `data/platform_api.json` | Exact API of 28 platforms dumped from Tibbo's compiler: objects, properties (read/write), methods (argument count), events, enums, optional objects. |
+| `data/platform_api.json` | Exact API of 29 platforms dumped from Tibbo's compiler: objects, properties (read/write), methods (argument count), events, enums, optional objects. |
 | `data/libraries.json` | 17 libraries bundled with TIDE: files, hooks, callbacks (which are required), dependencies, platforms a library does not build on. |
 | `scripts/tibbo_new.py` | Project generator (see below). |
 | `scripts/tibbo_build.py` | Build with Tibbo's compiler (see below). |

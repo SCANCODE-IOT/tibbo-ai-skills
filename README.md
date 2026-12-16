@@ -42,7 +42,7 @@ Deep Code and other agents; a chat pack covers web chats.
 | Skill | What your AI can do with it |
 |---|---|
 | [**tibbo-firmware**](skills/tibbo-firmware/) | Write, review and debug Tibbo BASIC / Tibbo C firmware for TiOS (TPP2/TPP3, DS, EM, WM, WS devices); start a project from a generator or one of 23 ready programs (`tibbo_new.py`, `recipes/`, including a TLS root certificate that can be replaced over the network); check the code against the exact API of your platform (`tibbo_lint.py`) and **compile it with Tibbo's own compiler** (`tibbo_build.py`); find devices on the network and upload firmware without opening TIDE (`tibbo_device.py`, experimental); choose Tibbits for a task, lay them out in TPS sockets and check lines, UART/INT, connectors, PoE and the +5 V power budget; draw the board and firmware state machines. Linux boards LTPP3(G2): Tibbits, power, sockets and first steps. |
-| [**appblocks**](skills/appblocks/) | Explain, review, edit and generate [AppBlocks](https://appblocks.io) projects (exported JSON); draw the logic flow; check the hardware through `tibbo-firmware`; start from one of 6 ready projects for TiOS; compile the generated firmware with Tibbo's TIDE compiler; set up MQTT with your own broker; work with the AppBlocks Cloud API (projects, devices, OTA, workflows) with confirmation before any write; explain **Zephyr**, which Tibbo is bringing to its boards (when to pick it over TiOS, what already runs on TPP2, how to move a project); find a ready project among the 79 on appblocks.io and know what the editor fixes in them on opening; offer Tibbo's ready products first (Modbus → MQTT and Modbus ↔ SNMP gateways, Modbus TCP → RTU with LCD, e-mail alarms) and check projects with several part numbers (one Tibbit per socket in every variant). |
+| [**appblocks**](skills/appblocks/) | Explain, review, edit and generate [AppBlocks](https://appblocks.io) projects (exported JSON); draw the logic flow; check the hardware through `tibbo-firmware`; start from one of 6 ready projects for TiOS; compile the generated firmware with Tibbo's TIDE compiler; set up MQTT with your own broker; work with the AppBlocks Cloud API (projects, devices, OTA, workflows) with confirmation before any write; explain **Zephyr**, which Tibbo recommends for new TPS projects (when TiOS is still the right choice, how to load it into a TPS, how to move a project); find a ready project among the 79 on appblocks.io and know what the editor fixes in them on opening; offer Tibbo's ready products first (Modbus → MQTT and Modbus ↔ SNMP gateways, Modbus TCP → RTU with LCD, e-mail alarms) and check projects with several part numbers (one Tibbit per socket in every variant). |
 
 The two skills are designed to work together: AppBlocks hardware goes through the TPS checker of `tibbo-firmware`,
 and firmware that AppBlocks generates for TiOS is reviewed with the `tibbo-firmware` checklist.
@@ -58,8 +58,8 @@ flowchart LR
     G --> N[tibbo_lint.py: exact API of the platform]
     N --> B[tibbo_build.py: Tibbo's compiler]
     B --> D[tibbo_device.py: upload, run]
-    F --> R[(TiOS API · 46 platforms<br/>libraries · 84 Tibbits)]
-    A --> K[(182 editor blocks · 79 projects<br/>Cloud API reference)]
+    F --> R[(TiOS API · 47 platforms<br/>libraries · 84 Tibbits)]
+    A --> K[(186 editor blocks · 79 projects<br/>Cloud API reference)]
     T --> S[Board SVG + power budget]
     A --> L[Logic flow SVG]
 ```

@@ -30,6 +30,7 @@ Clone works with `git clone --depth 1 https://github.com/tibbotech/<repo>`.
 | Tibbit drivers / tests | `CA-Test-Tibbit-22/26/28/29/30/35/36/40/41/42/52/53/57/61/62`, `CA-Test-Tibbits-13-14`, `CA-Test-Tibbits-16-17-31`, `CA-One_Wire`, `CA-PCA9555`, `CA-Update-PIC-Firmware`, `Tibbit_43-1/-2` (PIC firmware) |
 | UI on TPS2L (LCD/keypad) | `CA-TPS2L-LCD-Keypad`, `LCD-Set-Color`, `TPS2L_Screen_Capture`, `CA-Screen-Capture`, `ui_demo`, `CA-KP-Demo`, `CA-Segment-LED-Display-with-SSI-Object` |
 | Alarms / e-mail | `alarm_notifier` (AppBlocks on Zephyr: 16 inputs, e-mail with reminders and recovery - appblocks tibbo-products.md) |
+| Outdoor sensors | `OSS_Apps` - прошивки Outdoor Sensor System (уличные беспроводные датчики Tibbo на TiOS, два приложения в устройстве): `OSS_Azure` (Azure IoT Hub, файлы выпуска `.tcu`), `OSS_Alicloud`; последний коммит в июне 2026. Описание устройства - docs.tibbo.com/oss, tibbo.com/store/oss/oss.html |
 | Firmware/app update | `Downloads` (files of tibbo.com Downloads: TiOS images `tios-tide-5/`, monitor upgraders `monitor/`, catalogs - below), `tibbo_self_updater` (upgrade methods), `OSS_Apps` (WM2000 app0 = essential config, app1 = main app), `wm2000_recovery_tool` |
 | Misc | `CA-LED-Blinker`, `Watchdog_test`, `CA-CRC`, `CA-LZO-Demo`, `Float-To-Hex`, `CA-FTP-Client`, `CA-MySQL-Client`, `CA-Aircon-Control`, `CA-Dehumidifier-Control`, `Remote-IO`, `Sentinel` |
 

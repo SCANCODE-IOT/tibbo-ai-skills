@@ -5,7 +5,7 @@ license: MIT (Tibbo reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Scripts need Python 3.9+ (standard library only). Network is optional.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.6.1"
+  version: "2.7.0"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
@@ -92,7 +92,12 @@ appblocks), иначе они пропадут при следующей ген�
 полностью поддерживаются. Zephyr на Tibbo - только через AppBlocks (Tibbo BASIC под Zephyr не компилируется, Tibbo C в
 новом компиляторе не планируется). Спрашивают о Zephyr, приоритетах задач, будущем TPS или выбирают среду для нового
 проекта - отвечай по `../appblocks/references/zephyr.md` (что даёт, как загрузить в TPS и вернуться на TiOS, что
-говорить пользователю).
+говорить пользователю). **Новый проект на TPS:** для большинства новых проектов Tibbo советует AppBlocks на Zephyr
+(страница appblocks.io/compare/tios-vs-zephyr). Остаться на TiOS и Tibbo BASIC стоит, если: проект уже работает на TiOS;
+команда пишет на Tibbo BASIC; нужен Tibbit только для TiOS (#22, #36, #40, #42, #43, #52, #53, #57, #62); нужен Azure
+IoT Central или функция 1-Wire/Single-Wire Sensors; устройство работает только на TiOS (DS1101, DS1102, EM510, WM2000).
+Скажи об этом пользователю, пришедшему с Tibbo BASIC, одной-двумя
+фразами и делай то, что он выберет.
 
 ## 0. Перед началом уточни контекст
 
@@ -289,6 +294,11 @@ appblocks), иначе они пропадут при следующей ген�
 - **Плата перезагружается при включении реле/модема, «прыгает» Ethernet.** Просадка 5 В: прогони бюджет `tps_check.py`, проверь запас и вход источника; для #33 смотри -PF.
 - **АЦП #13/ЦАП #14 выдают мусор или ноль.** Нет #12 (±15 В) или он выключен по -SDWN.
 - **Источник питания не включается.** Линия -SDWN в LOW (прошивка или сокет), вход вне диапазона, на #18 питание сразу на джек и клеммы.
+- **Нужно увидеть, что реально идёт по RS-232/RS-485/TTL** (Modbus не отвечает, мусор в порту). Сниффер Tibbo
+  **Serial Tap Pro** (tibbo.com/store/ninja/ninja-serial-tap-pro.html, отмечен NEW): RS232, RS485 и UART уровня TTL,
+  гальваническая развязка входов, до 2,5 Мбит/с, аппаратные метки времени с точностью до микросекунд, 9-битные кадры,
+  питание от USB; DB9 для RS232 и клеммы для TTL/RS485. Работает с программой IO Ninja (ioninja.com). Цена и
+  лицензия на странице не указаны, покупка через сайт IO Ninja (в СНГ - через дистрибьютора).
 - **TLS не устанавливается.** Мало буферов, неверный CA (нужен DER в ресурсах), имя хоста не совпадает с сертификатом, платформа без `tls`.
 
 ## 7. Визуализация результата

@@ -26,6 +26,9 @@ dashboards, workflows, integrations). При расхождении верь с�
 - `POST /api/projects/build` (без ключа): тело `{command:"build", files:<ответ /api/projects/code>, project:{runtime, device},
   debug:true}` → компилятор TIDE Tibbo. Успех: HTTP 200, `status:"completed"`, `tpc`/`binary`/`pdb` как `{type:"Buffer", data:[…]}`.
   Ошибка компиляции: HTTP 500 и `output` с текстом компилятора (`file.tbs(N): error C1013: …`). Обёртка - `ab_api.py build`.
+  Для zephyr (17 декабря 2026, один проект Tibbo для TPP2W(G2)): ключи ответа `tpc`, `binary`, `hex`, `output`, `project`,
+  `status`; `tpc` и `binary` - один и тот же сырой образ (размер равен занятому флешу), `hex` - Intel HEX. Загрузку этих
+  файлов в плату не проверяли (zephyr.md §4).
   Предупреждения `C1006 preprocessor redefinition` идут из шаблона фреймворка и норма.
 - Ключ API бывает **только с read**: `ab_api.py me` покажет `scopes`; на запись сервер отвечает 403
   «This API key does not have the write scope» - попроси пользователя выпустить ключ с write.

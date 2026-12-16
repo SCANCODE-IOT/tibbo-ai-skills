@@ -3,6 +3,51 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.7.0] - 2026-12-16
+
+**Tibbo's December updates: product changes, copies of Tibbo's product projects, the TiOS vs Zephyr comparison, SNMP,
+EM2206W.**
+
+### AppBlocks
+- `examples/tibbo_*.json`: copies of Tibbo's product projects, included with Tibbo's permission (NOTICE): Modbus → MQTT
+  gateway for TPP2W(G3) (five part numbers), Modbus ↔ SNMP gateway 1.0.3, Modbus TCP → 4×RTU with LCD, e-mail
+  alarm notifier. The checker gives 0 errors on all four (tests).
+- `tibbo-products.md` brought to 16 Dec 2026: SNMP gateway 1.0.3 (Serial tab in the Device Console for RS-485 speed,
+  parity and data bits; TPB2 enclosure; single part number mb-snmp-eth); new Email Notifier hardware (four #54 dry-contact
+  inputs, #25 + #18 supply, #09 removed, TPB2); ready firmware files on tibbo.com and GitHub releases; MQTT gateway
+  specs from tibbo.com; "Not available in the online store".
+- New `snmp.md`: the SNMP Agent feature (Zephyr only) and its blocks, OIDs `<sysObjectID>.1.<column>.0`, write status
+  in column 65534, reboot with two SETs, v2c and v3 commands, `-t 5 -r 0` when snmpset times out, `snmpset` only after the user's yes, Zabbix.
+- New `instruction-template.md`: the structure of Tibbo's product guides as a template for user guides to projects.
+- `zephyr.md` from the new comparison page appblocks.io/compare/tios-vs-zephyr: Tibbo recommends Zephyr for most new
+  TPS projects; TiOS-only devices, Tibbits (#22, #36, #40, #42, #43, #52, #53, #57, #62), Azure IoT Central, CloudADK;
+  EEPROM limit of 2040 bytes, timer resolution on TiOS (10 ms, 500 ms with Wi-Fi); "10-20 times faster" only with
+  Tibbo's own caveat. The menu path for changing the runtime differs between Tibbo's answer and the docs: both are
+  given, a copy is recommended. #48 and #49: deprecated in the Tibbit list, offered by AppBlocks for Zephyr.
+- Editor registry refreshed on 16 Dec 2026 (186 blocks, 62 of them Zephyr only): new `ptp` feature (time sync over
+  PTP / IEEE 1588, Zephyr, Ethernet) with 4 blocks; Tibbit #48 output buffer size; volume of Play Audio File can be a
+  variable. `extract_registry.js` rewritten for the editor's new bundler (the old one looked for webpack). The
+  Wi-Fi module is still listed for G2 boards only.
+- `ab_api.py build` no longer refuses Zephyr projects: checked on 17 Dec 2026 with one project, Tibbo's Email Notifier
+  on TPP2W(G2) (logic filled in, build completed; the raw image, key `binary`, 660,388 bytes, and Intel HEX saved with
+  `--out`). In November the API returned an empty template for Zephyr. The raw image is likely not the TiOS-monitor
+  upload format, so the skill says not to load it with Device Explorer; use the editor's Run/Debug or its Download
+  Release Binary. Zephyr build errors now show the end of the log. MicroPython is still refused.
+- Rule for Tibbo's upcoming project templates on GitHub: use them as a base like recipes, address not invented.
+- `ab_tool.py tps` without `--vin` prints a hint about the 12 V adapter in Board Settings (APR-P0008/9/10). The adapter
+  is the editor default, so the voltage is still asked, not assumed.
+
+### Firmware
+- EM2206W (added to Tibbo's platform files on 8 Dec 2026, TiOS 5.01, same object headers as EM3000W, own 17-line I/O
+  map): `platform_api.json`, `tios_api.json`, `platforms.md`; an empty project compiles with `--latest-platforms`. The
+  generator, linter and build hint now say when a platform exists only in Tibbo's latest platform files. Not announced
+  by Tibbo yet.
+- TLS 1.3 on Gen3: still only Tibbo's announcement; no TLS version setting in the platform files.
+- New TPS project: when Tibbo recommends Zephyr and when to stay on TiOS (SKILL.md).
+- IO Ninja Serial Tap Pro in the debugging section; Outdoor Sensor System (OSS_Apps, docs.tibbo.com/oss) in the maps.
+- Tests: reference layouts of Tibbo's products for `tps_check.py` (SNMP gateway, Email Notifier, MQTT gateway Ethernet
+  and Wi-Fi without warnings; the cellular part number reports the modem in S9 without UART, an open question to Tibbo).
+
 ## [2.6.1] - 2026-12-07
 
 **Zephyr on Tibbo boards: how to load it, how to go back to TiOS, as Tibbo explained it.**

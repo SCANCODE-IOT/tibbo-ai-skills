@@ -58,7 +58,8 @@ def parse_palette(src):
     if not src:
         return []
     # since Dec 2026 the bundle (Vite) writes `template` strings and a long list as `a.b.c`.split(`.`)
-    js = re.sub(r'`([^`]*)`\.split\(`\.`\)', lambda m: json.dumps(m.group(1).split(".")), src)
+    js = re.sub(r'[`"\']([^`"\']*)[`"\']\.split\([`"\']([^`"\']*)[`"\']\)',
+                lambda m: json.dumps(m.group(1).split(m.group(2))), src)
     js = re.sub(r'`([^`]*)`', lambda m: json.dumps(m.group(1)), js)
     js = re.sub(r'([{,])(name|nodes):', r'\1"\2":', js)
     return json.loads(js)

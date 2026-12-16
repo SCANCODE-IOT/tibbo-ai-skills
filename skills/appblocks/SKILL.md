@@ -5,7 +5,7 @@ license: MIT (Tibbo examples and reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Install next to the tibbo-firmware skill. Scripts need Python 3.9+ (standard library only); cloud commands need network access to api.appblocks.io.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.6.1"
+  version: "2.7.0"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
@@ -18,6 +18,11 @@ AppBlocks Cloud — устройства, OTA, переменные/таблиц
 **Tibbo активно продвигает Zephyr**: когда пользователь выбирает среду, начинает проект, спрашивает о скорости,
 приоритетах, будущем TPS или о блоке «только Zephyr» - коротко расскажи о Zephyr по `references/zephyr.md` §1
 (что даёт, как загрузить в TPS, когда остаться на TiOS), не молчи о нём.
+**Выбор среды для нового проекта на TPS** (zephyr.md §2, по странице сравнения Tibbo): для большинства новых проектов
+Tibbo советует Zephyr. TiOS -
+если устройство работает только на TiOS (DS1101, DS1102, EM510, WM2000), нужен Tibbit только для TiOS (#22, #36, #40,
+#42, #43, #52, #53, #57, #62), Azure IoT Central или функция 1-Wire/Single-Wire Sensors, проект уже работает на TiOS
+или команда пишет на Tibbo BASIC. Цифру «в 10-20 раз быстрее» - только с оговоркой Tibbo «это не замер».
 О готовности Zephyr на TPS говори только то, что есть в zephyr.md (с источником): «полный набор сервисов»,
 «официально поддерживается» и подобное без цитаты - нельзя. Назначение блока в чужом проекте бери из blocks.md
 (`lookup`), а не по названию: `node_pat` - световая индикация, а не сторожевой таймер.
@@ -28,22 +33,25 @@ AppBlocks Cloud — устройства, OTA, переменные/таблиц
 | `references/editor.md` | Как устроен редактор и проект: шаги Hardware/Features/Application, Import/Export, Run/Debug/Release, runtime, **правила потоков** (поток с события, нет циклов, параметры видны только следующему блоку, ASYNC теряет параметры), переменные, плагины, частые ошибки, **как временно отключить часть логики** (§4а). **Читать перед объяснением, ревью или проектированием логики.** |
 | `references/format.md` | Формат экспорта JSON: верх, группы feature, узлы, связи, `{{$…}}`, правила правки, формат плагинов (§5). **Читать перед любой правкой JSON.** |
 | `references/recipes.md` + `recipes/` | **Начало нового проекта на TiOS:** 6 готовых проектов (кнопка и реле, интервал, вход с задержкой, термостат по Modbus RTU, MQTT, веб-панель) - проверены `check`, генератором и компилятором Tibbo. |
-| `references/blocks.md` | **Все 182 блока редактора** по категориям палитры: порты (`portId`) с параметрами, настройки с вариантами и значениями по умолчанию, нужная feature, ASYNC; скрытые/устаревшие отдельно. Снято из реестра app.appblocks.io. **Основной справочник портов и полей.** |
+| `references/blocks.md` | **Все 186 блоков редактора** по категориям палитры: порты (`portId`) с параметрами, настройки с вариантами и значениями по умолчанию, нужная feature, ASYNC; скрытые/устаревшие отдельно. Снято из реестра app.appblocks.io. **Основной справочник портов и полей.** |
 | `references/features.md` | Feature, сервисы-библиотеки, вложенные элементы (variable, timer, tbl_table…), поля `tibbit_NN`, периферия, виджеты LCD и веб-консоли - поля, варианты, ограничения по платам. |
 | `references/catalog.md` | Поля feature и узлов в экспортах Tibbo (ModbusMQTTGateway, bp_modbus_gateway_lcd) с примерами значений, поля Tibbit, структуры Modbus/LUIS. Полный список блоков и полей - blocks.md и features.md. |
 | `references/generated-code.md` | Что генерирует AppBlocks для `tios`: файлы TIDE-проекта, переменные → процедуры `var_X_*`, маркеры вставки кода, замеченные особенности. |
-| `references/zephyr.md` | **Zephyr**: что это, TiOS или Zephyr (таблица выбора), что есть только в одной среде, Zephyr на платах Tibbo (описания плат, загрузка, OTA, сборка только в редакторе), перевод проекта TiOS → Zephyr, **что сказать пользователю**. |
+| `references/zephyr.md` | **Zephyr**: что это, TiOS или Zephyr (таблица выбора), что есть только в одной среде, Zephyr на платах Tibbo (описания плат, загрузка, OTA, сборка в облаке AppBlocks: редактор или API), перевод проекта TiOS → Zephyr, **что сказать пользователю**. |
 | `references/tibbo-products.md` | **Готовые продукты Tibbo на AppBlocks** (GitHub tibbotech, Zephyr): шлюзы Modbus→MQTT (TPP2W(G3), 5 артикулов), Modbus↔SNMP, TCP→4×RTU с LCD, e-mail оповещение о тревогах - раскладка, пределы, расхождения в материалах Tibbo. **Читать, когда пользователь хочет такой шлюз или оповещение:** сначала предложи готовое. |
 | `references/examples-index.md` | **Все 79 проектов appblocks.io**: плата, среда, Tibbit по сокетам, сервисы, итог `check` и сборки компилятором Tibbo (какие примеры не собираются и почему). Искать готовый пример под задачу. |
 | `references/catalog-examples.md` | Как блоки и Tibbit реально используются в проектах appblocks.io (59 типов узлов, 28 Tibbit): типичные связки, аргументы, сокеты. |
+| `references/snmp.md` | **SNMP**: функция SNMP Agent (только Zephyr) и её блоки, OID шлюза Tibbo `<sysObjectID>.1.<колонка>.0`, запись через SET и ответ в колонке 65534, v2c и v3, проверка `snmpget`/`snmpwalk`/`snmpset` с компьютера, Zabbix, частые проблемы. |
+| `references/instruction-template.md` | **Шаблон инструкции к проекту** по образцу руководств Tibbo (обзор, железо, сеть, веб-консоль по вкладкам, установка по шагам, чек-лист, неисправности). Читать, когда просят инструкцию или паспорт. |
 | `references/mqtt.md` | **MQTT**: feature `mqtt` и блоки, IP брокера через настройку, поведение библиотеки (публикация без связи теряется, переподключение), свой брокер Mosquitto (конфиг, проверка `mosquitto_sub/pub`, частые проблемы), приёмник на компьютере. |
 | `references/api.md` | AppBlocks Cloud API: авторизация, проекты (код, сборка, версии, OTA, бандлы), устройства, группы, workspaces, workflow, дашборды. |
 | `scripts/ab_pairs.py`, `data/appblocks_pairs.json` | Правила жёлтых треугольников на холсте Hardware (снято из кода редактора); вызывается из `ab_tool.py check`. |
 | `scripts/ab_tool.py` | Офлайн-разбор проекта: `summary`, `check` (связи, ссылки, порты и значения по реестру редактора), `lookup <блок\|feature\|слово>`, `flow` (схема логики SVG), `tps` (железо → tps_check), `nodes`, `ids`. |
 | `data/registry.json`, `scripts/build_registry.py`, `scripts/extract_registry.js` | Реестр редактора (блоки, feature, элементы, Tibbit, периферия, виджеты) и как его обновить: JS в браузере на app.appblocks.io → `build_registry.py` пересобирает registry.json, blocks.md, features.md. |
-| `scripts/ab_api.py` | Клиент API: `me`, `projects`, `project <id> --out`, `versions`, `workspaces`, `devices`, `device`, `get`, `code`, `build` (компилятор TIDE Tibbo, без ключа), `examples`/`example <имя>` (с запасным путём через appblocks.io), запись — только `create`/`update … --yes`. |
+| `scripts/ab_api.py` | Клиент API: `me`, `projects`, `project <id> --out`, `versions`, `workspaces`, `devices`, `device`, `get`, `code`, `build` (компилятор Tibbo в облаке, без ключа: TIDE для tios, Zephyr - проверено 17 декабря 2026 на одном проекте для TPP2W(G2), сохраняет `.bin` и `.hex`), `examples`/`example <имя>` (с запасным путём через appblocks.io), запись - только `create`/`update … --yes`. |
 | `tests/run.sh` | Офлайн-тесты инструментов на примерах (и мост в tps_check, если tibbo-firmware лежит рядом). |
-| `examples/*.json` | 6 проектов Tibbo: Modbus-шлюз с LCD на 4×RS485 и Modbus→MQTT (`ModbusMQTTGateway`, он же пример modbusmqtt; zephyr, GitHub), sprinkler5, accesscontrol6, hydroponics (TPP3), water_level_control_cloud (с appblocks.io, в т.ч. tios); `greenhouse2_tpp3.json` - TOTAL SMART SCHOOL GREENHOUSE 2 (TPP3W(G2): полив «цикл и замачивание» с блокировками, контроль связи Modbus и тока насосов, настройки в EEPROM, веб-панель с кнопками, телеметрия до 255 байт на сообщение; 0 ошибок в редакторе, компилируется), `greenhouse2_logger.py` - приёмник MQTT → SQLite → графики и `greenhouse2_instruction.md` - инструкция для пользователей (пусконаладка, насосы, бак, тревоги). |
+| `examples/tibbo_*.json` | **Копии готовых продуктов Tibbo** (с разрешения Tibbo, снимок 27 ноября - 15 декабря 2026): `tibbo_mqtt_gateway_g3` (TPP2W(G3), 5 артикулов), `tibbo_snmp_gateway` (1.0.3), `tibbo_tcp_gateway` (4×RTU, LCD), `tibbo_email_notifier` (16 входов #54). Свежая версия - в репозиториях tibbotech (tibbo-products.md). |
+| `examples/*.json` | 6 проектов Tibbo: Modbus-шлюз с LCD на 4×RS485 и Modbus→MQTT (`ModbusMQTTGateway`, он же пример modbusmqtt с appblocks.io, старая ревизия для TPP2W(G2); zephyr), sprinkler5, accesscontrol6, hydroponics (TPP3), water_level_control_cloud (с appblocks.io, в т.ч. tios); `greenhouse2_tpp3.json` - TOTAL SMART SCHOOL GREENHOUSE 2 (TPP3W(G2): полив «цикл и замачивание» с блокировками, контроль связи Modbus и тока насосов, настройки в EEPROM, веб-панель с кнопками, телеметрия до 255 байт на сообщение; 0 ошибок в редакторе, компилируется), `greenhouse2_logger.py` - приёмник MQTT → SQLite → графики и `greenhouse2_instruction.md` - инструкция для пользователей (пусконаладка, насосы, бак, тревоги). |
 
 **Windows:** скрипты запускай через `python` (или `python3`), вывод всегда UTF-8; при `CERTIFICATE_VERIFY_FAILED` в `ab_api.py` проверку не отключай - `pip install truststore` (или `certifi`, или `SSL_CERT_FILE` с бандлом Git), диагностика `ab_api.py tls`.
 
@@ -54,7 +62,7 @@ AppBlocks Cloud — устройства, OTA, переменные/таблиц
 
 1. Проект правь только скриптом Python по копии экспорта, не руками. Перед выдачей: `python3 scripts/ab_tool.py check p.json` - 0 ошибок.
 2. Порты, поля и значения блоков бери из `references/blocks.md` или `ab_tool.py lookup <блок>`. Не выдумывай блоки и поля.
-   **Сверяй среду блока с проектом** (`runtime` в JSON: `tios`, `zephyr`, `micropython`): 58 блоков есть только на Zephyr
+   **Сверяй среду блока с проектом** (`runtime` в JSON: `tios`, `zephyr`, `micropython`): 62 блока есть только на Zephyr
    (тригонометрия, корень, степень, округление, часть операций со строками, камера, буферы, файлы, WebSocket, звук - пометка
    «только Zephyr» в blocks.md). В проекте на TiOS такой блок ломает генерацию кода: сервер отвечает ошибкой 500 без
    объяснений. `ab_tool.py check` показывает это как ошибку.
@@ -108,9 +116,11 @@ python3 scripts/ab_tool.py flow    p.json flow.svg
 python3 scripts/ab_tool.py tps     p.json --vin 24 --out cfg.json && python3 <tps_check.py> check cfg.json --svg board.svg
 #   проект с вариантами продукта (skus): --sku <артикул>, иначе берётся вариант, открытый в редакторе
 python3 scripts/ab_api.py code p.json --cloud-ok --outdir gen   # что сгенерирует AppBlocks (для tios — Tibbo BASIC)
-python3 scripts/ab_api.py build p.json --cloud-ok --out fw      # компилятор TIDE у Tibbo: ошибки компиляции, fw.tpc (ключ не нужен)
+python3 scripts/ab_api.py build p.json --cloud-ok --out fw      # компилятор Tibbo в облаке: ошибки, fw.tpc (tios) или fw.bin + fw.hex (zephyr), ключ не нужен
 ```
-- Напряжение питания в проекте не хранится (только `POWERADAPTER`) — спроси или прими 24 В и напиши допущение.
+- Напряжение питания в проекте не хранится, есть только адаптер (`POWERADAPTER`, по умолчанию APR-P0008 на 12 В - стоит
+  почти в каждом проекте, поэтому это не факт). `tps` без `--vin` печатает подсказку про адаптер; спроси напряжение на
+  объекте или прими 24 В и напиши допущение.
   Если от напряжения зависит вывод (сотовый модем с пиками до 2 А, #25 при 12 В отдаёт около 1 А), спроси напряжение
   или посчитай `tps --vin 12` и `--vin 24` и покажи оба результата. Нагрузка выше предела источника - «превышение», не
   «на пределе».
@@ -140,6 +150,12 @@ python3 scripts/ab_api.py build p.json --cloud-ok --out fw      # компиля
   повторы — таймеры/On Time Period/команды; после ASYNC — только переменные.
 - Tibbit: сначала подбор и проверка раскладки/питания (tibbo-firmware), затем `tibbit_NN` с SOCKET и полями по образцу.
 - **Новый tios-проект начинай с рецепта** (`references/recipes.md`): скопируй ближайший `recipes/NN-*.json` и меняй копию.
+- **Задача похожа на готовый продукт Tibbo** (шлюз Modbus → MQTT или SNMP, TCP → RTU, e-mail тревоги): основа - копия
+  продукта из `examples/tibbo_*.json` или свежий файл из репозитория (tibbo-products.md), а не проект с нуля.
+- **Шаблоны проектов Tibbo.** Tibbo пишет, что будет публиковать шаблоны проектов на GitHub (декабрь 2026; на 16
+  декабря их нет, адрес не известен). Когда пользователь даст ссылку или шаблон появится в github.com/tibbotech,
+  бери его основой так же, как рецепт: копия, `ab_tool.py check` - 0 ошибок, раскладка через `tps_check.py`, сборка
+  (для tios - компилятор Tibbo, `ab_api.py build`; для zephyr - в редакторе или `ab_api.py build`, zephyr.md §4). Адрес не выдумывай.
 - Минимальная основа, если рецепт не подходит, - пример `tbt22` (`appblocks.io/projects/tbt22.json`: TPP2W(G2), 47 feature,
   датчик #22 с разъёмом #21 и источник #10 с #18, несколько блоков); плату меняй полем `device` до добавления Tibbit.
 - **Проект на основе примера**: меняешь данные (настройки STG, команды, таблицы) — **оставляй ID тех, что переиспользуешь,

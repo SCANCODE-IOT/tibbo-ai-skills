@@ -72,7 +72,7 @@ def main(argv):
                 "events": {e.lower(): variant(events, e.lower(), pack_event(a)) for e, a in o["events"].items()},
                 "enums": {e.lower(): variant(enums, e.lower(), m) for e, m in o["enums"].items()}}
         platforms[p] = entry
-    newer = {}
+    newer, newer_platforms = {}, []
     if len(argv) > 1:
         def names(pl):
             out = set()
@@ -84,18 +84,21 @@ def main(argv):
             out.update(e.lower() for e in (pl.get("events") or {}))
             return out
         older = json.load(open(argv[1], encoding="utf-8"))
+        newer_platforms = sorted(p for p in dump if p not in older and p in platforms)
         for p in dump:
             if p in older and "objects" in dump[p] and "objects" in older[p]:
                 for n in names(dump[p]) - names(older[p]):
                     newer.setdefault(n, []).append(p)
     else:       # keep what the previous build found
         try:
-            newer = json.load(open(os.path.join(ROOT, "data", "platform_api.json"), encoding="utf-8")).get("newer_only", {})
+            prev = json.load(open(os.path.join(ROOT, "data", "platform_api.json"), encoding="utf-8"))
+            newer, newer_platforms = prev.get("newer_only", {}), prev.get("newer_platforms", [])
         except (OSError, ValueError):
             pass
     out = {"_source": "Tibbo BASIC compiler (github.com/tibbotech/tibbo-basic, feature/compiler) on github.com/tibbotech/platforms",
            "objects": objects, "events": events, "enums": enums, "functions": functions, "platforms": platforms,
-           "not_buildable": broken, "newer_only": {k: sorted(v) for k, v in sorted(newer.items())}}
+           "not_buildable": broken, "newer_only": {k: sorted(v) for k, v in sorted(newer.items())},
+           "newer_platforms": newer_platforms}
     path = os.path.join(ROOT, "data", "platform_api.json")
     json.dump(out, open(path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     print("%s: %d platforms, %d objects (%d variants), %d events, %d enums (%d variants), %d KB; not buildable: %s" % (

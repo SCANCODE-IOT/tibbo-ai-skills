@@ -1,0 +1,17 @@
+{
+ "board": "TPP2W(G2)",
+ "slots": {
+  "S2": "21",
+  "S1": "05",
+  "S11": "10",
+  "S12": "18"
+ },
+ "power": {
+  "vin": 12
+ },
+ "poe_jumpers": "2-3",
+ "wifi": null,
+ "buzzer": true,
+ "ambient_c": 40,
+ "_source": "Tibbo SNMP_Modbus_Gateway 1.0.3 (github.com/tibbotech/snmp_modbus_gateway, 14 Dec 2026): TPP2W(G2), 12 V adapter APR-P0008 (tibbo.com/modbus-snmp-gateways.html)"
+}
