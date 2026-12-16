@@ -30,7 +30,7 @@
 |---|---|
 | `SKILL.md` | Инструкции для агента: вопросы о контексте, факты Tibbo BASIC, модель исполнения TiOS, правила библиотек, порядок работы, чек-лист, отладка, визуализация. |
 | `references/tios-api.md` | Все свойства, методы, события и перечисления объектов TiOS: `sys io net sock ser romfile stor fd wln bt tls i2c ssi adc pwm kp lcd beep pat button rtc ppp pppoe`, различия для G3/WM2000/WS110x. |
-| `references/platforms.md` | 46 платформ: доступные объекты, ROM/RAM, версия TiOS, точные `PL_IO_NUM_*` и привязка линий к сокетам, символы `PLATFORM_ID`. |
+| `references/platforms.md` | 47 платформ: доступные объекты, ROM/RAM, версия TiOS, точные `PL_IO_NUM_*` и привязка линий к сокетам, символы `PLATFORM_ID`. |
 | `references/libraries.md` | Библиотеки Tibbo (STG, sock, DHCP, DNS, Wi-Fi, MQTT, HTTP, Modbus, SNTP, сотовая связь, драйверы Tibbit `tbtNN`…): опции `#define`, API, обязательные `callback_*`. |
 | `references/project-and-libs.md` | Формат `.tpr`, как выглядит созданный проект, таблица хуков «библиотека → событие», `settings.txt`, шаблоны Wi-Fi и TLS. |
 | `references/recipes.md`, `recipes/` | **23 готовых проекта** (21 на Tibbo BASIC, 2 на Tibbo C; 21 и 22 - для объекта: Modbus RTU мастер и страница настроек; 23 - смена корневого сертификата TLS по сети, нужны актуальные файлы платформ Tibbo), собранных компилятором Tibbo: TCP-сервер и клиент, DHCP, Wi-Fi, RS232-TCP, Modbus RTU master, MQTT, веб-сервер, настройки, реле и входы, SNTP, журнал на флеш-диске, кнопки и светодиоды. |
@@ -42,7 +42,7 @@
 | `references/power.md` | Правила питания и типичные ошибки. |
 | `references/github-map.md` | Какой репозиторий `tibbotech` смотреть под задачу (примеры CA-*, Modbus, MQTT, TLS, Linux LTPP3). |
 | `data/tibbits.json`, `data/boards.json` | Машиночитаемый каталог Tibbit и описания плат (TPP2, TPP3, LTPP3(G2)) для скриптов. |
-| `data/platform_api.json` | Точное API 28 платформ, снятое с компилятора Tibbo: объекты, свойства (чтение/запись), методы (число аргументов), события, перечисления, выключенные по умолчанию объекты. |
+| `data/platform_api.json` | Точное API 29 платформ, снятое с компилятора Tibbo: объекты, свойства (чтение/запись), методы (число аргументов), события, перечисления, выключенные по умолчанию объекты. |
 | `data/libraries.json` | 17 библиотек из состава TIDE: файлы, хуки, callback-и (какие обязательны), зависимости, платформы, на которых библиотека не собирается. |
 | `scripts/tibbo_new.py` | Генератор проекта (см. ниже). |
 | `scripts/tibbo_build.py` | Сборка компилятором Tibbo (см. ниже). |

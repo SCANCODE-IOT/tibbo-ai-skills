@@ -17,7 +17,7 @@ EM2206W.**
   inputs, #25 + #18 supply, #09 removed, TPB2); ready firmware files on tibbo.com and GitHub releases; MQTT gateway
   specs from tibbo.com; "Not available in the online store".
 - New `snmp.md`: the SNMP Agent feature (Zephyr only) and its blocks, OIDs `<sysObjectID>.1.<column>.0`, write status
-  in column 65534, reboot with two SETs, v2c and v3 commands, `-t 5 -r 0` for slow Modbus devices, Zabbix.
+  in column 65534, reboot with two SETs, v2c and v3 commands, `-t 5 -r 0` when snmpset times out, `snmpset` only after the user's yes, Zabbix.
 - New `instruction-template.md`: the structure of Tibbo's product guides as a template for user guides to projects.
 - `zephyr.md` from the new comparison page appblocks.io/compare/tios-vs-zephyr: Tibbo recommends Zephyr for most new
   TPS projects; TiOS-only devices, Tibbits (#22, #36, #40, #42, #43, #52, #53, #57, #62), Azure IoT Central, CloudADK;
@@ -25,11 +25,14 @@ EM2206W.**
   Tibbo's own caveat. The menu path for changing the runtime differs between Tibbo's answer and the docs: both are
   given, a copy is recommended. #48 and #49: deprecated in the Tibbit list, offered by AppBlocks for Zephyr.
 - Rule for Tibbo's upcoming project templates on GitHub: use them as a base like recipes, address not invented.
-- `ab_tool.py tps` takes the input voltage from the APR-P0008 adapter (12 V, tibbo.com) when `--vin` is not given.
+- `ab_tool.py tps` without `--vin` prints a hint about the 12 V adapter in Board Settings (APR-P0008/9/10). The adapter
+  is the editor default, so the voltage is still asked, not assumed.
 
 ### Firmware
-- EM2206W (added to Tibbo's platform files on 8 Dec 2026, TiOS 5.01, same headers as EM3000W): `platform_api.json`,
-  `tios_api.json`, `platforms.md`; compiles with `--latest-platforms`. Not announced by Tibbo yet.
+- EM2206W (added to Tibbo's platform files on 8 Dec 2026, TiOS 5.01, same object headers as EM3000W, own 17-line I/O
+  map): `platform_api.json`, `tios_api.json`, `platforms.md`; an empty project compiles with `--latest-platforms`. The
+  generator, linter and build hint now say when a platform exists only in Tibbo's latest platform files. Not announced
+  by Tibbo yet.
 - TLS 1.3 on Gen3: still only Tibbo's announcement; no TLS version setting in the platform files.
 - New TPS project: when Tibbo recommends Zephyr and when to stay on TiOS (SKILL.md).
 - IO Ninja Serial Tap Pro in the debugging section; Outdoor Sensor System (OSS_Apps, docs.tibbo.com/oss) in the maps.

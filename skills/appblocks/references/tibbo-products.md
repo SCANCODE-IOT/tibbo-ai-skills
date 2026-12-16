@@ -13,7 +13,7 @@
 | Продукт | Репозиторий и файл | Плата | Прошивка | Tibbit (сокет) |
 |---|---|---|---|---|
 | Шлюз Modbus RTU → MQTT | `tibbotech/modbus-mqtt-gateway-appblocks`, `ModbusMQTTGateway.json` (копия от 3 дек.) | TPP2W(G3) | ModbusMQTTGatewayG3 1.0.2 (в руководстве и готовых .bin - 1.0.1) | см. варианты ниже |
-| Шлюз Modbus RTU ↔ SNMP | `tibbotech/snmp_modbus_gateway`, `SNMP_Modbus_Gateway.json` (копия от 14 дек.) | TPP2W(G2) | SNMP_Modbus_Gateway 1.0.3 | #05 S1, #21 S2, #10 S11, #18 S12 |
+| Шлюз Modbus RTU ↔ SNMP | `tibbotech/snmp_modbus_gateway`, `SNMP_Modbus_Gateway.json` (копия от 14 дек.) | TPP2W(G2) | SNMP_Modbus_Gateway 1.0.3 (в руководстве, README и на tibbo.com - 1.0.2) | #05 S1, #21 S2, #10 S11, #18 S12 |
 | Шлюз Modbus TCP → 4×RTU с LCD | `tibbotech/modbus-gateway-appblocks`, `TCP_Modbus_Gateway.json` (копия от 27 нояб.) | TPP2W(G2) | bp_modbus_gateway_lcd_v11 1.0.7 | #05 S1, S3, S5, S7; #20 S2, S6; #33 S11; #18 S12 |
 | E-mail оповещение (Email Notifier) | `tibbotech/alarm_notifier`, `project.json` (копия от 15 дек.) | TPP2W(G2) | zephyr_email 1.0.0 | #54 S1, S3, S5, S7; #20 S2, S6; #25 S9; #18 S10 |
 
@@ -28,9 +28,9 @@ alarm_notifier - master) или `git clone`. Затем `python3 scripts/ab_tool
 - SNMP-шлюз: страница продукта даёт `SNMP_Modbus_Gateway__1.0.2.bin` (выпуск 1.0.2); в репозитории есть и тег
   1.0.3 (11 декабря), что в нём лежит - смотри на странице Releases.
 - Email Notifier: в репозитории тег `v1.0.0` (2 октября 2026), до смены железа 15 декабря.
-Цен и продажи через интернет-магазин у продуктов нет: «Not available in the online store», заказ через форму Tibbo
-(страницы продуктов, 16 декабря 2026). Tibbo пишет: «One price buys the hardware and the application», лицензионных
-отчислений нет.
+У шлюзов MQTT и SNMP на страницах продуктов: «Not available in the online store. Contact us» (16 декабря 2026), цен
+нет. На странице MQTT-шлюза: «One price buys the hardware and the application»; на странице SNMP-шлюза: «no licence
+fees».
 
 ## Общее у всех четырёх
 
@@ -106,7 +106,8 @@ REGISTER_VALUE, публикует их в брокер; тема = префик
 Modbus (управление - включать только для согласованных точек). Агент SNMP **v2c и v3**, порт 161 (библиотека SNMP
 в TiOS отвечает только как SNMPv1 и v3 не знает - tibbo-firmware libraries.md). Пустое write community в v2c
 запрещает запись. Через SNMP можно менять и сетевые настройки шлюза, и перезагружать его (две команды в течение
-10 с). Корпус TPB2 (с 10 декабря и в проекте: `TPB` = true, `VPK` = 0; раньше в проекте был TPB2L). Один артикул
+10 с). Корпус TPB2 (с 10 декабря и в проекте: `TPB` = true, `VPK` = 0; раньше в проекте был TPB2L). README
+репозитория всё ещё называет TPB2L(G2) и только SNMPv2c. Один артикул
 `mb-snmp-eth`, флагов нет. Подробно про SNMP, OID и проверку с компьютера - `snmp.md`.
 - **Вкладка Serial** (версия 1.0.3, 11 декабря 2026): скорость, чётность и число бит RS-485 (#05) задаются в
   веб-консоли (Settings → Serial), по умолчанию 38400; после смены - перезагрузка. Для датчика Tibbo BP#02 - 38400,
@@ -152,7 +153,8 @@ Modbus (управление - включать только для соглас
 100, шаблонов 100; длина темы и своего текста - 50 символов. Две учётные записи консоли: `admin` и `user`. Свои
 блоки: Seconds to HMS (блок) и MbedTLS Overrides (сервис).
 Питание (с 15 декабря 2026): #25 в S9 (вход 8-60 В) и разъём #18 в S10, адаптер APR-P0008 (12 В), корпус TPB2.
-Прежняя раскладка с #09 в S11 без разъёма убрана. В проекте появилась функция `ptp` (синхронизация времени PTP,
+Прежняя раскладка с #09 в S11 без разъёма убрана. Страница описания внутри проекта (`datasheet_pages`) на 15 декабря
+не обновлена: в ней ещё #00-1, #09 в S11 и TPB2L(G2). Верь списку Tibbit в проекте и PDF от 15 декабря. В проекте появилась функция `ptp` (синхронизация времени PTP,
 выключена) - её нет в снимке реестра скилла от 6 декабря.
 
 ## Как использовать в ответе

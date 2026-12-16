@@ -256,6 +256,8 @@ def main(argv):
     if added:
         print("  добавлены сами, потому что нужны выбранным: %s" % ", ".join(added))
     print("  обработчики событий: %s; заготовки callback_*: %d" % (", ".join(["on_sys_init"] + [e for e in EVENT_ORDER[1:] if e in hooks]), ncb))
+    if platform in (api.get("newer_platforms") or []):
+        print("ВНИМАНИЕ: " + ("%s есть только в новых файлах платформ Tibbo: компилятор Tibbo по умолчанию, облачный компилятор и TIDE со старыми платформами его не знают. Сборка - после python3 scripts/tibbo_build.py --setup-node --yes --latest-platforms" % platform))
     print("Дальше: код в main.tbs, сборка - python3 scripts/tibbo_build.py %s" % folder)
     return 0
 

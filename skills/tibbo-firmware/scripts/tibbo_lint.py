@@ -450,6 +450,10 @@ def lint(paths, platform=None):
             with open(f, encoding="utf-8", errors="replace") as fh:
                 raw_keep[f] = [keep_basic(l) for l in fh.read().split("\n")]
 
+    # a whole platform that exists only in Tibbo's newest platform files (EM2206W, Dec 2026)
+    if platform and platform in ((api or {}).get("newer_platforms") or []) and all_files:
+        add("warning", all_files[0], 1, "%s есть только в новых файлах платформ Tibbo: компилятор Tibbo по умолчанию, облачный компилятор и TIDE со старыми платформами его не знают. Сборка - после python3 scripts/tibbo_build.py --setup-node --yes --latest-platforms" % platform)
+
     # names that exist only in Tibbo's newest platform files: the default compiler and the cloud do not know them
     newer = (api or {}).get("newer_only") or {}
     if newer:

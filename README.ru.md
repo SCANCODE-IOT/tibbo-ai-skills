@@ -57,7 +57,7 @@ flowchart LR
     G --> N[tibbo_lint.py: точное API платформы]
     N --> B[tibbo_build.py: компилятор Tibbo]
     B --> D[tibbo_device.py: загрузка, запуск]
-    F --> R[(TiOS API · 46 платформ<br/>библиотеки · 84 Tibbit)]
+    F --> R[(TiOS API · 47 платформ<br/>библиотеки · 84 Tibbit)]
     A --> K[(182 блока редактора · 79 проектов<br/>справочник Cloud API)]
     T --> S[SVG платы + бюджет питания]
     A --> L[SVG схемы логики]

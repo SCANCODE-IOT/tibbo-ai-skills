@@ -106,11 +106,21 @@ TPS=$(ls ../tibbo-firmware/scripts/tps_check.py 2>/dev/null)
 if [ -n "$TPS" ]; then
   "$PY" scripts/ab_tool.py tps examples/ModbusMQTTGateway.json --vin 24 --out "$T/m.json"
   "$PY" "$TPS" check "$T/m.json" >/dev/null && echo "ok   bridge to tps_check" || { echo "FAIL bridge"; fail=1; }
-  # no --vin: the 12 V adapter APR-P0008 from the project's board settings gives the input voltage
-  "$PY" scripts/ab_tool.py tps recipes/01-button-relay.json --out "$T/a.json"
-  grep -q '"vin": 12' "$T/a.json" && grep -q "APR-P0008" "$T/a.json" && echo "ok   tps: vin from adapter" || { echo "FAIL tps: vin from adapter"; cat "$T/a.json"; fail=1; }
-  "$PY" scripts/ab_tool.py tps recipes/01-button-relay.json --vin 24 --out "$T/b.json"
-  grep -q '"vin": 24' "$T/b.json" && echo "ok   tps: --vin wins" || { echo "FAIL tps: --vin wins"; fail=1; }
+  # no --vin: the adapter of Board Settings (editor default APR-P0008) is a hint, the voltage is not assumed
+  err=$("$PY" scripts/ab_tool.py tps recipes/01-button-relay.json --out "$T/a.json" 2>&1 >/dev/null)
+  grep -q '"vin": null' "$T/a.json" && echo "$err" | grep -q "APR-P0008 (12 В" && echo "ok   tps: adapter is a hint, vin asked" || { echo "FAIL tps: adapter hint"; echo "$err"; cat "$T/a.json"; fail=1; }
+  "$PY" scripts/ab_tool.py tps examples/greenhouse2_tpp3.json 2>&1 >/dev/null | grep -q "APR-P0009" && echo "ok   tps: EU adapter hint" || { echo "FAIL tps: EU adapter hint"; fail=1; }
+  # Tibbo's product copies straight into tps_check: Ethernet and Wi-Fi part numbers pass, SNMP and Email at 12 V pass
+  for k in mb-mqtt-eth mb-mqtt-wifi; do
+    "$PY" scripts/ab_tool.py tps examples/tibbo_mqtt_gateway_g3.json --sku $k --vin 24 --out "$T/p.json" 2>/dev/null
+    "$PY" "$TPS" check "$T/p.json" | grep -q "ошибок 0" && echo "ok   $k through tps_check" || { echo "FAIL $k through tps_check"; fail=1; }
+  done
+  for f in tibbo_snmp_gateway tibbo_email_notifier; do
+    "$PY" scripts/ab_tool.py tps examples/$f.json --vin 12 --out "$T/p.json" 2>/dev/null
+    "$PY" "$TPS" check "$T/p.json" | grep -q "ошибок 0, предупреждений 0" && echo "ok   $f through tps_check" || { echo "FAIL $f through tps_check"; "$PY" "$TPS" check "$T/p.json" | tail -3; fail=1; }
+  done
+  "$PY" scripts/ab_tool.py tps recipes/01-button-relay.json --vin 24 --out "$T/b.json" 2>/dev/null
+  grep -q '"vin": 24' "$T/b.json" && ! grep -q "_vin_hint" "$T/b.json" && echo "ok   tps: --vin wins" || { echo "FAIL tps: --vin wins"; fail=1; }
 fi
 # AppBlocks canvas warnings (yellow triangles, not in Problems): #10 with #20 is "Incorrect pair", #29 needs #00-3
 "$PY" - "$T" <<'PY' || fail=1

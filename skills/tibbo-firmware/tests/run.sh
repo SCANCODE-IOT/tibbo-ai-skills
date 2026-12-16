@@ -32,12 +32,16 @@ for cmd in "check tests/gallery_tpp3.json" "board TPP3W(G2)" "find реле" "ti
   env -u PYTHONUTF8 PYTHONIOENCODING=cp1251 "$PY" scripts/tps_check.py $cmd >/dev/null 2>"$T/err" || { echo "FAIL cp1251 console: tps_check.py $cmd"; cat "$T/err"; encfail=1; }
 done
 [ "$encfail" = 0 ] && echo "ok   non-UTF-8 console" || fail=1
+# a platform only in Tibbo's latest platform files (EM2206W, Dec 2026): generator and linter say how to build it
+out=$("$PY" scripts/tibbo_new.py "$T/em22" --platform EM2206W --libs dhcp)
+echo "$out" | grep -q "только в новых файлах платформ" && echo "ok   tibbo_new: newer platform note" || { echo "FAIL tibbo_new newer platform"; echo "$out"; fail=1; }
+"$PY" scripts/tibbo_lint.py "$T/em22" --platform EM2206W | grep -q "только в новых файлах платформ" && echo "ok   lint: newer platform warning" || { echo "FAIL lint newer platform"; fail=1; }
 # Tibbo's own product layouts (Dec 2026): clean, except the cellular SKU whose modem sits in S9 without UART
 for f in product_snmp_gw product_email_notifier product_mqtt_eth product_mqtt_wifi; do
   out=$("$PY" scripts/tps_check.py check "tests/$f.json")
   echo "$out" | grep -q "предупреждений 0" && echo "ok   $f: no warnings" || { echo "FAIL $f warnings"; echo "$out"; fail=1; }
 done
-"$PY" scripts/tps_check.py check tests/product_mqtt_cell.json | grep -q "S9 не UART-сокет" && echo "ok   cellular SKU: S9 has no UART" || { echo "FAIL cellular SKU S9"; fail=1; }
+"$PY" scripts/tps_check.py check tests/product_mqtt_cell.json | grep -q "S9: #45_1 нужен UART, а S9 не UART-сокет" && echo "ok   cellular SKU: S9 has no UART" || { echo "FAIL cellular SKU S9"; fail=1; }
 out=$("$PY" scripts/tps_check.py check tests/onewire_62_21.json)
 echo "$out" | grep -q "обслуживает модуль" && { echo "FAIL #62+#21 pairing"; fail=1; } || echo "ok   #62+#21 pairing"
 out=$("$PY" scripts/tps_check.py check tests/greenhouse_tpp3.json)

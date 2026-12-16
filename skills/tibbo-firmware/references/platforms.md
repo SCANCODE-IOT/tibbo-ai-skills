@@ -1089,8 +1089,10 @@ on Linux) do not compile with Tibbo's Node.js compiler - see linux.md.
 - Object headers included: gen, sys-2xxx, em2206w_sock, net, pppoe, io-2xxx, beep, rtc, lcd, kp, ssi, fd, wln, bt, adc, tls, i2c
 - Feature defines: BUFF_PAGE_TYPE word, BUFF_SIZE_TYPE dword, EXTENDED_SOCK 1, SER_7BIT_LIMITATION 1, PLATFORM_TYPE_32 1, OBJECT_KP KP_ENABLED, OBJECT_FD FD_ENABLED, OBJECT_WLN WLN_ENABLED, OBJECT_BT BT_ENABLED, OBJECT_LCD LCD_ENABLED, COPY_FIRMWARE 1, EXTENDED_FD 1
 - TIDE project templates: 1 - Empty BASIC Project, 2 - Empty C Project, 3 - Empty BASIC and C Project
-- Added to github.com/tibbotech/platforms on 8 Dec 2026 (commit 970c787 "support em2206"); same headers, ROM and RAM as
-  EM3000W, own socket header with `sock.httppassword`, TiOS 5.01. No public product page yet (16 Dec 2026): ask Tibbo
+- Added to github.com/tibbotech/platforms on 8 Dec 2026 (commit 970c787 "support em2206"); the same object headers, ROM
+  and RAM as EM3000W (socket header identical to EM3000W_sock.tph), its own I/O map: 17 lines (`PL_IO_NUM_0`..`16`, two
+  8-bit ports), TiOS 5.01. The .tph comments about ADC lines 40-43 and interrupt lines 16-23 look copied from another
+  platform: check with Tibbo before wiring. No public product page yet (16 Dec 2026): ask Tibbo
   before recommending it. The header comment in EM2206W.tph says "EM1206W WITH WI-FI INTERFACE" (copied text).
   Only in the latest platform files: the compiler of `tibbo_build.py` needs `--latest-platforms`.
 

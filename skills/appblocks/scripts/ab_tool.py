@@ -886,8 +886,9 @@ def pick_variant(d, sku=None):
     raise SystemExit(f"вариант {sku!r} не найден; есть: {names}")
 
 
-# power adapters named in Board Settings -> output voltage (source in the message)
-ADAPTER_VIN = {"apr-p0008": 12}
+# power adapters of Board Settings -> output voltage (registry boardsetting.POWERADAPTER: "12V/1A ... AC adapter").
+# apr-p0008 is the editor default, so the adapter is only a hint: the voltage on site is asked, never assumed.
+ADAPTER_VIN = {"apr-p0008": 12, "apr-p0009": 12, "apr-p0010": 12}
 
 
 def to_tps(d, vin=None, sku=None):
@@ -906,10 +907,11 @@ def to_tps(d, vin=None, sku=None):
            "wifi": wm.get("MODULE") if str(wm.get("ENABLED", "0")) == "1" else None,
            "buzzer": True, "ambient_c": 40,
            "_source": f"AppBlocks project {d.get('name')} ({d.get('id')}); adapter {bs.get('POWERADAPTER')}; 5VDIRECT={bs.get('5VDIRECT')}"}
-    if vin is None and str(bs.get("POWERADAPTER") or "").lower() in ADAPTER_VIN:
-        cfg["power"]["vin"] = ADAPTER_VIN[str(bs["POWERADAPTER"]).lower()]
-        cfg["_vin_from"] = ("адаптер APR-P0008 из настроек платы: 12 В (tibbo.com/modbus-snmp-gateways.html). "
-                            "Если на объекте другое питание, задай --vin")
+    ad = str(bs.get("POWERADAPTER") or "").lower()
+    if vin is None and ad in ADAPTER_VIN:
+        cfg["_vin_hint"] = ("в настройках платы адаптер %s (%d В, features.md boardsetting); он стоит в редакторе по "
+                            "умолчанию, поэтому напряжение на объекте не известно: спроси и задай --vin (от адаптера - "
+                            "--vin %d)" % (ad.upper(), ADAPTER_VIN[ad], ADAPTER_VIN[ad]))
     supplies = {"09", "10", "23", "25", "33"}
     if str(bs.get("5VDIRECT")) == "1":
         cfg["power"]["ext5v_ma"] = 1000
@@ -1095,7 +1097,11 @@ def main():
     elif cmd == "tps":
         vin = float(a[a.index("--vin") + 1]) if "--vin" in a else None
         sku = a[a.index("--sku") + 1] if "--sku" in a else None
-        txt = json.dumps(to_tps(d, vin, sku), ensure_ascii=False, indent=1)
+        cfg = to_tps(d, vin, sku)
+        for k in ("_vin_hint", "_assumption"):
+            if cfg.get(k):
+                print("[инфо] " + cfg[k], file=sys.stderr)
+        txt = json.dumps(cfg, ensure_ascii=False, indent=1)
         if "--out" in a:
             open(a[a.index("--out") + 1], "w", encoding="utf-8").write(txt)
         else:

@@ -18,7 +18,8 @@ AppBlocks Cloud — устройства, OTA, переменные/таблиц
 **Tibbo активно продвигает Zephyr**: когда пользователь выбирает среду, начинает проект, спрашивает о скорости,
 приоритетах, будущем TPS или о блоке «только Zephyr» - коротко расскажи о Zephyr по `references/zephyr.md` §1
 (что даёт, как загрузить в TPS, когда остаться на TiOS), не молчи о нём.
-**Выбор среды для нового проекта на TPS** (zephyr.md §2, по странице сравнения Tibbo): Tibbo советует Zephyr. TiOS -
+**Выбор среды для нового проекта на TPS** (zephyr.md §2, по странице сравнения Tibbo): для большинства новых проектов
+Tibbo советует Zephyr. TiOS -
 если устройство работает только на TiOS (DS1101, DS1102, EM510, WM2000), нужен Tibbit только для TiOS (#22, #36, #40,
 #42, #43, #52, #53, #57, #62), Azure IoT Central или функция 1-Wire/Single-Wire Sensors, проект уже работает на TiOS
 или команда пишет на Tibbo BASIC. Цифру «в 10-20 раз быстрее» - только с оговоркой Tibbo «это не замер».
@@ -49,7 +50,7 @@ AppBlocks Cloud — устройства, OTA, переменные/таблиц
 | `data/registry.json`, `scripts/build_registry.py`, `scripts/extract_registry.js` | Реестр редактора (блоки, feature, элементы, Tibbit, периферия, виджеты) и как его обновить: JS в браузере на app.appblocks.io → `build_registry.py` пересобирает registry.json, blocks.md, features.md. |
 | `scripts/ab_api.py` | Клиент API: `me`, `projects`, `project <id> --out`, `versions`, `workspaces`, `devices`, `device`, `get`, `code`, `build` (компилятор TIDE Tibbo, без ключа), `examples`/`example <имя>` (с запасным путём через appblocks.io), запись — только `create`/`update … --yes`. |
 | `tests/run.sh` | Офлайн-тесты инструментов на примерах (и мост в tps_check, если tibbo-firmware лежит рядом). |
-| `examples/tibbo_*.json` | **Копии готовых продуктов Tibbo** (с разрешения Tibbo, снимок 3-15 декабря 2026): `tibbo_mqtt_gateway_g3` (TPP2W(G3), 5 артикулов), `tibbo_snmp_gateway` (1.0.3), `tibbo_tcp_gateway` (4×RTU, LCD), `tibbo_email_notifier` (16 входов #54). Свежая версия - в репозиториях tibbotech (tibbo-products.md). |
+| `examples/tibbo_*.json` | **Копии готовых продуктов Tibbo** (с разрешения Tibbo, снимок 27 ноября - 15 декабря 2026): `tibbo_mqtt_gateway_g3` (TPP2W(G3), 5 артикулов), `tibbo_snmp_gateway` (1.0.3), `tibbo_tcp_gateway` (4×RTU, LCD), `tibbo_email_notifier` (16 входов #54). Свежая версия - в репозиториях tibbotech (tibbo-products.md). |
 | `examples/*.json` | 6 проектов Tibbo: Modbus-шлюз с LCD на 4×RS485 и Modbus→MQTT (`ModbusMQTTGateway`, он же пример modbusmqtt с appblocks.io, старая ревизия для TPP2W(G2); zephyr), sprinkler5, accesscontrol6, hydroponics (TPP3), water_level_control_cloud (с appblocks.io, в т.ч. tios); `greenhouse2_tpp3.json` - TOTAL SMART SCHOOL GREENHOUSE 2 (TPP3W(G2): полив «цикл и замачивание» с блокировками, контроль связи Modbus и тока насосов, настройки в EEPROM, веб-панель с кнопками, телеметрия до 255 байт на сообщение; 0 ошибок в редакторе, компилируется), `greenhouse2_logger.py` - приёмник MQTT → SQLite → графики и `greenhouse2_instruction.md` - инструкция для пользователей (пусконаладка, насосы, бак, тревоги). |
 
 **Windows:** скрипты запускай через `python` (или `python3`), вывод всегда UTF-8; при `CERTIFICATE_VERIFY_FAILED` в `ab_api.py` проверку не отключай - `pip install truststore` (или `certifi`, или `SSL_CERT_FILE` с бандлом Git), диагностика `ab_api.py tls`.
@@ -117,7 +118,9 @@ python3 scripts/ab_tool.py tps     p.json --vin 24 --out cfg.json && python3 <tp
 python3 scripts/ab_api.py code p.json --cloud-ok --outdir gen   # что сгенерирует AppBlocks (для tios — Tibbo BASIC)
 python3 scripts/ab_api.py build p.json --cloud-ok --out fw      # компилятор TIDE у Tibbo: ошибки компиляции, fw.tpc (ключ не нужен)
 ```
-- Напряжение питания в проекте не хранится (только `POWERADAPTER`) — спроси или прими 24 В и напиши допущение.
+- Напряжение питания в проекте не хранится, есть только адаптер (`POWERADAPTER`, по умолчанию APR-P0008 на 12 В - стоит
+  почти в каждом проекте, поэтому это не факт). `tps` без `--vin` печатает подсказку про адаптер; спроси напряжение на
+  объекте или прими 24 В и напиши допущение.
   Если от напряжения зависит вывод (сотовый модем с пиками до 2 А, #25 при 12 В отдаёт около 1 А), спроси напряжение
   или посчитай `tps --vin 12` и `--vin 24` и покажи оба результата. Нагрузка выше предела источника - «превышение», не
   «на пределе».
