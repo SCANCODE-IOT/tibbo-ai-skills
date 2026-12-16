@@ -1,0 +1,18 @@
+{
+ "board": "TPP2W(G3)",
+ "slots": {
+  "S1": "05",
+  "S9": "45_1",
+  "S5": "25",
+  "S6": "18",
+  "S2": "21"
+ },
+ "power": {
+  "vin": 24
+ },
+ "poe_jumpers": "2-3",
+ "wifi": null,
+ "buzzer": true,
+ "ambient_c": 40,
+ "_source": "Tibbo ModbusMQTTGatewayG3 1.0.2, SKU mb-mqtt-cell-sa: modem #45-1 in S9, which has no UART on TPP2 (open question to Tibbo); tps_check reports it"
+}

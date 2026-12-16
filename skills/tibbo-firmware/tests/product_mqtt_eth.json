@@ -1,0 +1,17 @@
+{
+ "board": "TPP2W(G3)",
+ "slots": {
+  "S1": "05",
+  "S10": "18",
+  "S2": "21",
+  "S9": "25"
+ },
+ "power": {
+  "vin": 24
+ },
+ "poe_jumpers": "2-3",
+ "wifi": null,
+ "buzzer": true,
+ "ambient_c": 40,
+ "_source": "Tibbo ModbusMQTTGatewayG3 1.0.2, SKU mb-mqtt-eth (github.com/tibbotech/modbus-mqtt-gateway-appblocks): 8-60 V input per tibbo.com/modbus-mqtt-gateways.html, 24 V here"
+}

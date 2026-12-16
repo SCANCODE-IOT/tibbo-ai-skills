@@ -42,6 +42,7 @@ on Linux) do not compile with Tibbo's Node.js compiler - see linux.md.
 | EM1206N | EM1206 Module + WA2000 Wi-Fi add-on | 37 | 983040 | 22271 | gen-em1206 wln | tios-em1206n-3_70_02.bin |
 | EM1206W | EM1206 Module + GA1000 Wi-Fi add-on | 13 | 983040 | 22271 | gen-em1206 wln | tios-em1206w-3_60_06.bin |
 | EM2000W | EM2000 Module | 24 | 786432 | 66816 | adc beep bt fd i2c io-1xxx kp lcd net pppoe rtc ssi sys-2xxx tls wln | tios-em2000w-4_02_02.bin |
+| EM2206W | EM2206 Module | 50 | 1310720 | 132352 | adc beep bt em2206w_sock fd i2c io-2xxx kp lcd net pppoe rtc ssi sys-2xxx tls wln | tios-em2206w-5_01_00.bin |
 | EM3000W | EM3000 Module | 49 | 1310720 | 132352 | adc beep bt em3000w_sock fd i2c io-2xxx kp lcd net pppoe rtc ssi sys-2xxx tls wln | tios-em3000w-5_00_00.bin |
 | EM500W | EM500 Module + GA1000 Wi-Fi add-on | 15 | 327680 | 17920 | fd io-5xx net pppoe sys-5xx wln | tios-em500w-3_60_06.bin, tios-em500w-3_60_08.bin |
 | EM510W | EM510 Module | 43 | 262144 | 16128 | bt fd io-5xx net pppoe ssi sys-5xx wln | tios-EM510W-3_80_26.bin |
@@ -125,6 +126,7 @@ on Linux) do not compile with Tibbo's Node.js compiler - see linux.md.
 | `TPP3WG3` | 47 |
 | `TPP2WG3` | 48 |
 | `EM3000W` | 49 |
+| `EM2206W` | 50 |
 | `KP_DISABLED` | 0 |
 | `KP_ENABLED` | 1 |
 | `FD_DISABLED` | 0 |
@@ -1069,6 +1071,65 @@ on Linux) do not compile with Tibbo's Node.js compiler - see linux.md.
 - PL_IO_PORT_NUM_2 — 8-bit port 2, contains I/O lines 16-23. This is a virtual port. During writes (io.portset, io.portstate(s)), all lines with their new value equal to L…
 - PL_IO_PORT_NUM_3 — 8-bit port 3, contains I/O lines 24-31. This is a virtual port. During writes (io.portset, io.portstate(s)), all lines with their new value equal to L…
 - PL_IO_PORT_NUM_4 — 8-bit port 4, contains I/O lines 32-39. This is a virtual port. During writes (io.portset, io.portstate(s)), all lines with their new value equal to L…
+
+`enum pl_int_num`:
+- PL_INT_NUM_0 — Interrupt line 0 (mapped to I/O line 16).
+- PL_INT_NUM_1 — Interrupt line 1 (mapped to I/O line 17).
+- PL_INT_NUM_2 — Interrupt line 2 (mapped to I/O line 18).
+- PL_INT_NUM_3 — Interrupt line 3 (mapped to I/O line 19).
+- PL_INT_NUM_4 — Interrupt line 4 (mapped to I/O line 20).
+- PL_INT_NUM_5 — Interrupt line 5 (mapped to I/O line 21).
+- PL_INT_NUM_6 — Interrupt line 6 (mapped to I/O line 22).
+- PL_INT_NUM_7 — Interrupt line 7 (mapped to I/O line 23).
+- PL_INT_NULL — This is a NULL interrupt line that does not physically exist.
+
+## EM2206W — EM2206 Module
+
+- PLATFORM_ID: 50; rom=1310720 ram=132352; firmware file(s): tios-em2206w-5_01_00.bin
+- Object headers included: gen, sys-2xxx, em2206w_sock, net, pppoe, io-2xxx, beep, rtc, lcd, kp, ssi, fd, wln, bt, adc, tls, i2c
+- Feature defines: BUFF_PAGE_TYPE word, BUFF_SIZE_TYPE dword, EXTENDED_SOCK 1, SER_7BIT_LIMITATION 1, PLATFORM_TYPE_32 1, OBJECT_KP KP_ENABLED, OBJECT_FD FD_ENABLED, OBJECT_WLN WLN_ENABLED, OBJECT_BT BT_ENABLED, OBJECT_LCD LCD_ENABLED, COPY_FIRMWARE 1, EXTENDED_FD 1
+- TIDE project templates: 1 - Empty BASIC Project, 2 - Empty C Project, 3 - Empty BASIC and C Project
+- Added to github.com/tibbotech/platforms on 8 Dec 2026 (commit 970c787 "support em2206"); same headers, ROM and RAM as
+  EM3000W, own socket header with `sock.httppassword`, TiOS 5.01. No public product page yet (16 Dec 2026): ask Tibbo
+  before recommending it. The header comment in EM2206W.tph says "EM1206W WITH WI-FI INTERFACE" (copied text).
+  Only in the latest platform files: the compiler of `tibbo_build.py` needs `--latest-platforms`.
+
+`enum pl_sock_interfaces`:
+- PL_SOCK_INTERFACE_NULL — Null interface (no connection possible).
+- PL_SOCK_INTERFACE_NET — Ethernet interface.
+- PL_SOCK_INTERFACE_WLN — Wi-Fi interface.
+- PL_SOCK_INTERFACE_PPP — PPP interface on a serial port.
+- PL_SOCK_INTERFACE_PPPOE — PPPoE interface.
+
+`enum pl_adc_num`:
+- PL_ADC_NUM_0 — ADC channel 0 (mapped to I/O line 40).
+- PL_ADC_NUM_1 — ADC channel 1 (mapped to I/O line 41).
+- PL_ADC_NUM_2 — ADC channel 2 (mapped to I/O line 42).
+- PL_ADC_NUM_3 — ADC channel 3 (mapped to I/O line 43).
+
+`enum pl_io_num`:
+- PL_IO_NUM_0_RX0_INT0 — General-purpose I/O line 0 (P0.0), also the RX/W1in/din input of the serial port 0 and the interrupt line 0.
+- PL_IO_NUM_1_TX0_INT1 — General-purpose I/O line 1 (P0.1), also the TX/W1out/dout output of the serial port 0 and the interrupt line 1.
+- PL_IO_NUM_2_RX1_INT2 — General-purpose I/O line 2 (P0.2), also the RX/W1in/din input of the serial port 1 and the interrupt line 2.
+- PL_IO_NUM_3_TX1_INT3 — General-purpose I/O line 3 (P0.3), also the TX/W1out/dout output of the serial port 1 and the interrupt line 3.
+- PL_IO_NUM_4_RX2_INT4 — General-purpose I/O line 4 (P0.4), also the RX/W1in/din input of the serial port 2 and the interrupt line 4.
+- PL_IO_NUM_5_TX2_INT5 — General-purpose I/O line 5 (P0.5), also the TX/W1out/dout output of the serial port 2 and the interrupt line 5.
+- PL_IO_NUM_6_RX3_INT6 — General-purpose I/O line 6 (P0.6), also the RX/W1in/din input of the serial port 3 and the interrupt line 6.
+- PL_IO_NUM_7_TX3_INT7 — General-purpose I/O line 7 (P0.7), also the TX/W1out/dout output of the serial port 3 and the interrupt line 7.
+- PL_IO_NUM_8 — General-purpose I/O line 8 (P1.0).
+- PL_IO_NUM_9 — General-purpose I/O line 9 (P1.1).
+- PL_IO_NUM_10 — General-purpose I/O line 10 (P1.2).
+- PL_IO_NUM_11 — General-purpose I/O line 11 (P1.3).
+- PL_IO_NUM_12 — General-purpose I/O line 12 (P1.4).
+- PL_IO_NUM_13 — General-purpose I/O line 13 (P1.5).
+- PL_IO_NUM_14 — General-purpose I/O line 14 (P1.6).
+- PL_IO_NUM_15 — General-purpose I/O line 15 (P1.7).
+- PL_IO_NUM_16_CO — General-purpose I/O line 16 (does not belong to any 8-bit port), also a square wave output controlled by the beep object.
+- PL_IO_NULL — This is a NULL line that does not physically exist.
+
+`enum pl_io_port_num`:
+- PL_IO_PORT_NUM_0 — 8-bit port 0, contains I/O lines 0-7.
+- PL_IO_PORT_NUM_1 — 8-bit port 1, contains I/O lines 8-15.
 
 `enum pl_int_num`:
 - PL_INT_NUM_0 — Interrupt line 0 (mapped to I/O line 16).

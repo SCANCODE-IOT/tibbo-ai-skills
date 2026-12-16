@@ -337,3 +337,9 @@
 | Enum pl_io_num | [dsws110x_platform_ds1101_pl_io_num](https://docs.tibbo.com/dsws110x_platform_ds1101_pl_io_num) | [ru](https://tibbo.ru/kb/docs/dsws110x_platform_ds1101_pl_io_num.html) |
 | Enum pl_io_port_num | [dsws110x_platform_ds1101_pl_io_port_num](https://docs.tibbo.com/dsws110x_platform_ds1101_pl_io_port_num) | [ru](https://tibbo.ru/kb/docs/dsws110x_platform_ds1101_pl_io_port_num.html) |
 | Enum pl_redir | [dsws110x_platform_ds1101_pl_redir](https://docs.tibbo.com/dsws110x_platform_ds1101_pl_redir) | [ru](https://tibbo.ru/kb/docs/dsws110x_platform_ds1101_pl_redir.html) |
+
+## Outdoor Sensor System (OSS)
+
+| Тема | docs.tibbo.com | tibbo.ru/kb |
+|---|---|---|
+| Уличные беспроводные датчики Tibbo на TiOS (обзор; установка, Sensor Pods, настройка на месте, облако, заказ и характеристики - подстраницы; обновлено 15 ноября 2024) | [oss](https://docs.tibbo.com/oss) | нет |

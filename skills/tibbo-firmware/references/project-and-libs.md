@@ -254,7 +254,11 @@ Buffers: 1 page = 256 bytes; ~6 RX/6 TX pages for ECDSA P-256, raise to 8 for RS
 CA certificate: DER file added to the project as a resource. TLS exists only on platforms that include
 `tls.tph` (G2/G3 TPP, EM2000W, EM3000W, WM2000, WS110x, KLM*_32 — see platforms.md).
 Gen3 devices (TPP2W(G3), TPP3W(G3), EM3000W): "TLS1.3 across up to 10 concurrent TCP sessions" (tibbo.com front
-page, 6 December 2026; sample `SSL_MULTI_SERVER`).
+page, 6 and 16 December 2026, "Contact support@tibbo.com for details"; sample `SSL_MULTI_SERVER`). The platform files
+(github.com/tibbotech/platforms, 8 December 2026) have no property or constant for choosing the TLS version, so a
+program calls `sock.tlsinit` as usual; which TiOS version brings 1.3 is not published (asked Tibbo on 16 December
+2026). Do not promise TLS 1.3 to a user on a specific TiOS without that answer. EM2206W (new platform, same `tls`
+headers as EM3000W) is not named in the announcement.
 **Changing the certificate without reflashing** (keep it in a flash disk file, load it into a byte array,
 `sock.tlsinitfromarray(arr, len)`): `recipes/23-tls-ca-update-pull` (device downloads a new CA over HTTPS into RAM,
 checks DER and a trial `tlsinitfromarray`, swaps through a backup file, keeps the previous CA as a fallback) and

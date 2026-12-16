@@ -23,7 +23,13 @@ They are included to let Claude give accurate answers about Tibbo products:
 
 * skills/appblocks/examples/
   Example AppBlocks projects published by Tibbo Technology on
-  https://appblocks.io and https://github.com/tibbotech.
+  https://appblocks.io and https://github.com/tibbotech. The files
+  tibbo_mqtt_gateway_g3.json, tibbo_snmp_gateway.json, tibbo_tcp_gateway.json
+  and tibbo_email_notifier.json are copies of Tibbo's product projects
+  (tibbotech/modbus-mqtt-gateway-appblocks, snmp_modbus_gateway,
+  modbus-gateway-appblocks, alarm_notifier), included with Tibbo's permission
+  (December 2026). They remain Tibbo's work; the latest versions are in those
+  repositories.
 
 Where the original materials carry their own license, that license applies
 to the derived content. If you are a rights holder and want any of this
