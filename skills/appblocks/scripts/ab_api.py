@@ -42,8 +42,8 @@ BASE = os.environ.get("APPBLOCKS_BASE", "https://api.appblocks.io").rstrip("/")
 # failed in CMake. Checked again 17 Dec 2026: the code comes back filled (Email Notifier: main.cpp 594 KB, own blocks
 # included) and /api/projects/build completes for TPP2W(G2) (zephyr.bin 660,388 bytes + Intel HEX). MicroPython: not
 # checked, still refused.
-ZEPHYR_API_NOTE = ("проект для среды %s: сборку через API для неё мы не проверяли (генератор мог отдать шаблон с "
-                   "незаполненными метками /****...****/), %s. Собирай и загружай в редакторе AppBlocks; "
+ZEPHYR_API_NOTE = ("проект для среды %s: сборку через API для неё мы не проверяли, %s. Собирай и загружай в "
+                   "редакторе AppBlocks; "
                    "проверка проекта - ab_tool.py check. Подробнее - references/zephyr.md")
 
 
@@ -310,14 +310,17 @@ def main():
         except ValueError:
             sys.exit(f"HTTP {st}: {b[:500].decode('utf-8', 'replace')}")
         out = (r.get("output") or "").replace("\r", "")
-        lines = [l for l in out.split("\n") if ("error" in l or "warning" in l) and "C1006" not in l]
+        lines = [l for l in out.split("\n") if re.search(r"error|warning|FAILED", l, re.I) and "C1006" not in l]
         for l in lines:
             print(re.sub(r"^.*?TIDEProjects[\\/]temp[\\/][^\\/]+[\\/]", "", l))
         ok = 200 <= st < 300 and r.get("status") == "completed"
+        if rt == "zephyr" and not ok:         # CMake/ninja errors do not follow the TIDE format: show the end of the log
+            print("\n".join(out.strip().split("\n")[-40:]))
         tpc = r.get("tpc") or r.get("binary")
         if ok and tpc and opt(a, "--out"):
             data = bytes(tpc["data"]) if isinstance(tpc, dict) else tpc.encode("latin-1")
-            # tios: the TiOS application (.tpc); zephyr: the firmware image zephyr.bin, plus Intel HEX for a programmer
+            # tios: the TiOS application (.tpc); zephyr: the raw image (API key "binary") and the "hex" key as returned;
+            # neither was loaded into a board
             ext = ".bin" if rt == "zephyr" else ".tpc"
             open(opt(a, "--out") + ext, "wb").write(data)
             print("сохранено:", opt(a, "--out") + ext)
@@ -326,9 +329,11 @@ def main():
                 open(opt(a, "--out") + ".hex", "wb").write(bytes(hx["data"]))
                 print("сохранено:", opt(a, "--out") + ".hex")
             if rt == "zephyr":
-                print("Это прошивка Zephyr: в плату она загружается как прошивка TiOS (Device Explorer → Upload Firmware "
-                      "through Network) и заменяет TiOS. Только после «да» пользователя. Загрузку файла из API мы не "
-                      "проверяли - надёжнее кнопка Run/Debug в редакторе (references/zephyr.md §4).")
+                print("Это сырой образ Zephyr из сборщика. В плату его через Device Explorer не загружай: монитор TiOS "
+                      "ждёт файл в своём формате (в проекте Tibbo для этого есть convert_to_tios.js), а этот файл, судя "
+                      "по размеру и началу, не преобразован. Загрузку мы не проверяли. В плату - кнопкой Run/Debug или "
+                      "файлом Download Release Binary из редактора, и только после «да» пользователя "
+                      "(references/zephyr.md §4).")
         size = len(tpc["data"]) if isinstance(tpc, dict) and "data" in tpc else None
         print(("компиляция: OK" + (f", {size} байт" if size else "")) if ok else "компиляция: ОШИБКА")
         if not ok and "undeclared identifier" in out:
@@ -352,7 +357,8 @@ def main():
             print(p)
             holes += len(re.findall(r"/\*{4}[A-Z_]+\*{4}/", c))
         if holes and (proj.get("runtime") or "tios") != "tios":
-            print("ВНИМАНИЕ: " + ZEPHYR_API_NOTE % (proj.get("runtime"), "это шаблон, а не готовый код (меток: %d)" % holes))
+            print("ВНИМАНИЕ: генератор отдал шаблон с незаполненными метками /****...****/ (меток: %d) - это не готовый "
+                  "код, сборка через API не пройдёт. Собирай в редакторе AppBlocks (references/zephyr.md §4)." % holes)
     elif c in ("create", "update"):
         if "--yes" not in a:
             sys.exit("запись в аккаунт: сначала покажи пользователю что и куда, получи явное «да», потом повтори с --yes")

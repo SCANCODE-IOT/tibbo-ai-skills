@@ -33,7 +33,7 @@
 | `references/blocks.md` | **Все 186 блоков редактора** по категориям палитры: порты с параметрами, настройки с допустимыми значениями и значениями по умолчанию, нужная feature, ASYNC; скрытые и устаревшие блоки отдельно. Снято из реестра app.appblocks.io. |
 | `references/features.md` | Feature, сервисы-библиотеки, вложенные элементы, поля `tibbit_NN`, периферия, виджеты LCD и веб-консоли. |
 | `references/catalog.md` | Поля feature и узлов в экспортах Tibbo с примерами значений, поля Tibbit, структуры Modbus и LUIS. |
-| `references/zephyr.md` | **Zephyr**: TiOS или Zephyr, что есть только в одной среде, Zephyr на платах Tibbo (описания плат, загрузка, OTA, сборка только в редакторе), перевод проекта, что сказать пользователю. |
+| `references/zephyr.md` | **Zephyr**: TiOS или Zephyr, что есть только в одной среде, Zephyr на платах Tibbo (описания плат, загрузка, OTA, сборка в облаке AppBlocks: редактор или API), перевод проекта, что сказать пользователю. |
 | `references/tibbo-products.md` | **Готовые продукты Tibbo на AppBlocks** (github.com/tibbotech, Zephyr): шлюз Modbus → MQTT для TPP2W(G3) с пятью артикулами, шлюз Modbus ↔ SNMP, Modbus TCP → 4×RTU с дисплеем, e-mail оповещение о тревогах - раскладка, пределы, где материалы Tibbo расходятся. |
 | `references/examples-index.md` | **Все 79 проектов appblocks.io**: плата, среда, Tibbit по сокетам, сервисы, итог `check` и сборки компилятором Tibbo. Собирается `tools/build_examples_index.py`. |
 | `references/catalog-examples.md` | Как блоки и Tibbit используются в проектах appblocks.io (59 типов узлов, 28 Tibbit): типичные связки, аргументы, сокеты. |
@@ -83,7 +83,7 @@ python3 scripts/ab_api.py me                           # аккаунт и пр�
 python3 scripts/ab_api.py projects                     # список проектов
 python3 scripts/ab_api.py project <id> --out p.json    # скачать проект
 python3 scripts/ab_api.py code p.json --outdir gen     # сгенерированные исходники прошивки
-python3 scripts/ab_api.py build p.json --out fw         # компиляция компилятором TIDE у Tibbo (ключ не нужен)
+python3 scripts/ab_api.py build p.json --out fw         # компиляция в облаке Tibbo: .tpc для tios, .bin + .hex для zephyr (ключ не нужен)
 python3 scripts/ab_api.py devices                      # устройства, связь, прошивка
 python3 scripts/ab_api.py example sprinkler5 --out p.json
 ```

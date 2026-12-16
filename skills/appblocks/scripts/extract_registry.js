@@ -1,7 +1,8 @@
 // Refresh data/registry.json from the AppBlocks editor (run in the browser console / javascript tool
 // on any https://app.appblocks.io page, for example the read-only project viewer). Downloads appblocks_defs.json; then:
 //     python3 scripts/build_registry.py appblocks_defs.json
-// Read-only: it only calls the editor's own getList()/getItem() and changes nothing in the account.
+// Read-only: it calls the editor's own getList()/getItem()/getCodeItem() and fetches the editor's own JS bundles
+// (GET, same site); it changes nothing in the account.
 // Since December 2026 the editor is built with Vite: the registries are exports of the FeatureUtils bundle (found by
 // shape, export names change between builds) and the block palette is a literal in the hiddenBlocks bundle.
 (async () => {
@@ -14,8 +15,8 @@
   let code = null;          // the code-item registry (getCodeItem): libraries live only there
   for (const v of Object.values(mod)) {
     if (!v || (typeof v !== 'function' && typeof v !== 'object')) continue;
-    if (typeof v.getList === 'function' && typeof v.getItem === 'function') regs.push(v);
-    else if (typeof v.getList === 'function' && typeof v.getCodeItem === 'function') code = v;
+    if (typeof v.getList === 'function' && typeof v.getCodeItem === 'function') code = v;
+    else if (typeof v.getList === 'function' && typeof v.getItem === 'function') regs.push(v);
   }
   const kindOf = ids => ids.some(i => /^node_/.test(i)) ? 'nodes'
     : ids.some(i => /^tibbit_\d/.test(i)) ? 'tibbits'
@@ -58,9 +59,11 @@
   let paletteSrc = '';
   for (const u of urls.filter(u => /hiddenBlocksbundle|FeatureUtilsbundle|indexbundle/.test(u))) {
     const src = await (await fetch(u)).text();
-    const m = src.match(/\[\{name:[`"]System[`"],nodes:[\s\S]*?name:[`"]Hidden[`"],nodes:(?:\[[^\]]*\]|`[^`]*`\.split\(`\.`\))\}\]/);
+    const m = src.match(/\[\{name:[`"]System[`"],nodes:[\s\S]*?name:[`"]Hidden[`"],nodes:(?:\[[^\]]*\]|[`"'][^`"']*[`"']\.split\([`"'][^`"']*[`"']\))\}\]/);
     if (m) { paletteSrc = m[0]; break; }
   }
+  if (!dump.nodes || !dump.features || !dump.libraries || !paletteSrc)
+    throw new Error('registry incomplete: ' + Object.keys(dump) + ', palette ' + paletteSrc.length);
   const out = { snapshot: new Date().toISOString().slice(0, 10), dump, paletteSrc };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));

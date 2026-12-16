@@ -28,10 +28,11 @@ EM2206W.**
   PTP / IEEE 1588, Zephyr, Ethernet) with 4 blocks; Tibbit #48 output buffer size; volume of Play Audio File can be a
   variable. `extract_registry.js` rewritten for the editor's new bundler (the old one looked for webpack). The
   Wi-Fi module is still listed for G2 boards only.
-- `ab_api.py build` builds Zephyr projects in Tibbo's cloud again: checked on 17 Dec 2026 with Tibbo's Email Notifier
-  (logic filled in, build completed, `zephyr.bin` 660,388 bytes and Intel HEX saved with `--out`). In November the API
-  returned an empty template for Zephyr. Loading that file into a board was not tested; the editor's Run/Debug stays
-  the recommended way. MicroPython is still refused.
+- `ab_api.py build` no longer refuses Zephyr projects: checked on 17 Dec 2026 with one project, Tibbo's Email Notifier
+  on TPP2W(G2) (logic filled in, build completed; the raw image, key `binary`, 660,388 bytes, and Intel HEX saved with
+  `--out`). In November the API returned an empty template for Zephyr. The raw image is likely not the TiOS-monitor
+  upload format, so the skill says not to load it with Device Explorer; use the editor's Run/Debug or its Download
+  Release Binary. Zephyr build errors now show the end of the log. MicroPython is still refused.
 - Rule for Tibbo's upcoming project templates on GitHub: use them as a base like recipes, address not invented.
 - `ab_tool.py tps` without `--vin` prints a hint about the 12 V adapter in Board Settings (APR-P0008/9/10). The adapter
   is the editor default, so the voltage is still asked, not assumed.
