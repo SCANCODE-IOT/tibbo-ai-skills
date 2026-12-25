@@ -144,7 +144,8 @@ def script(out,ms,press,probe=False,zero_default=False,services=False):
     if not isinstance(ms,int) or not 1<=ms<=60000:
         raise ValueError("Use 1..60000 ms of simulated time")
     folder=out.as_posix()
-    if not re.fullmatch(r"[\w .:/-]+",folder):
+    # Windows TEMP can use 8.3 components such as RUNNER~1.
+    if not re.fullmatch(r"(?:[\w .:/-]|(?<=\w)~(?=[0-9]))+",folder):
         raise ValueError("Choose a simple output path")
     lines=["include @model/peripherals/TibboSim.cs",'emulation CreateSwitch "lan"']
     for name in (("peer","device") if probe or services else ("device",)):

@@ -115,6 +115,11 @@ class Launcher(unittest.TestCase):
         self.assertNotRegex(script,r"(?i)tap|tcp|bridge|https?:|socket|download|flash\.bin")
         self.assertNotIn("mdButton Press",g.script(self.home,10,False))
 
+    def test_windows_short_path(self):
+        folder = Path("C:/Users/RUNNER~1/AppData/Local/Temp/test")
+        self.assertIn('"C:/Users/RUNNER~1/AppData/Local/Temp/test/uart.log"',
+                      g.script(folder, 10, False))
+
     def test_escape(self):
         for path in ('bad;cmd','a"b','a\nb'):
             with self.assertRaises(ValueError):
