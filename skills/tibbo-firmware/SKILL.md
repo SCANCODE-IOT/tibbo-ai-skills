@@ -5,7 +5,7 @@ license: MIT (Tibbo reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Scripts need Python 3.9+ (standard library only). Network is optional.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.8.0"
+  version: "2.9.0"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
@@ -13,6 +13,11 @@ metadata:
 
 Навык для TiOS на Tibbo BASIC/C и для анализа проектов Zephyr на C/C++. Всё, что можно, здесь проверяется инструментом, а
 не памятью модели: имена API - по данным компилятора Tibbo, код - компилятором Tibbo, железо - по данным docs.tibbo.com.
+
+## Память и нагрузка СКУД
+
+Команда `tibbo_ram.py compare` сверяет ELF, MAP, BIN и конфигурацию Zephyr. `load` проверяет баланс журнала, `load --strict` требует периодических замеров и контрольных проверок Renode.
+См. [порядок проверки](references/ram-load.md). Разделяйте потери входной очереди и отказ записи заполненного журнала. Указывайте тип образа и среду каждого прогона.
 
 ## Renode и локальная сборка Zephyr
 

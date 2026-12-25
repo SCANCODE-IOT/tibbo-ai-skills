@@ -218,6 +218,10 @@ commands, `tibbo_lint.py` on clean code and on code with seeded mistakes (`tests
 tool with stand-ins for TIDE, the Node.js compiler and a device. When Tibbo's compiler is installed
 (`TIBBO_BASIC_HOME`), the suite also compiles the generated projects and the compatible Tibbo BASIC recipes.
 
+## 2.9.0
+
+Compare ARM ELF objects, MAP layout and Zephyr configurations offline. Validate journal counters, periodic Renode samples and negative controls. [RAM and load checks](references/ram-load.md)
+
 ## 2.8.0
 
 Local west build, image validation and isolated G2 emulation with Renode. [Renode G2](references/renode-g2.md)

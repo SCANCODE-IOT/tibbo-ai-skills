@@ -5,7 +5,7 @@ license: MIT (Tibbo examples and reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Install next to the tibbo-firmware skill. Scripts need Python 3.9+ (standard library only); cloud commands need network access to api.appblocks.io.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.8.0"
+  version: "2.9.0"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
@@ -57,6 +57,11 @@ Tibbo советует Zephyr. TiOS -
 
 Железо проверяет `tps_check.py` из скилла tibbo-firmware (обычно `../tibbo-firmware/scripts/tps_check.py` рядом с папкой этого скилла; если нет - найди файл поиском): он же
 рисует плату в стиле редактора AppBlocks (сокеты с номерами линий, SERn(k)/INTn(k), Tibbit, PoE, +5V, бюджет питания).
+
+## Память и нагрузка СКУД
+
+Команда `ab_tool.py ram` проверяет шаблон очереди SYNC, поля, путь ACK, начальный NETCP и отпечаток экспорта. `g2 project.json ram` сверяет плату с отчётом.
+См. [порядок проверки](references/ram-load.md). При повторном экспорте проверьте все изменения C++ заново. Совпадение шаблона не доказывает безопасность сужения полей.
 
 ## Renode и локальная сборка Zephyr
 

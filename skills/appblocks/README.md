@@ -131,6 +131,10 @@ sh tests/run.sh
 `check`, `summary`, `flow` and `tps` on every example, ID uniqueness, regressions for dashboard references and the
 update interval, and the bridge to `tps_check.py` when `tibbo-firmware` sits next to this folder.
 
+## 2.9.0
+
+Review SYNC producers, field sizes, ACK handling and NETCP in a G2 export. Pin the export fingerprint and check the report against the project board. [RAM and load checks](references/ram-load.md)
+
 ## 2.8.0
 
 Check NETCP startup defaults and select the G2 target for local builds and emulation. [Renode G2](references/renode-g2.md)

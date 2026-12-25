@@ -132,6 +132,10 @@ sh tests/run.sh
 `check`, `summary`, `flow` и `tps` на каждом примере, уникальность ID, регрессии для ссылок из дашбордов
 и интервала обновления, связка с `tps_check.py`, если `tibbo-firmware` лежит рядом.
 
+## 2.9.0
+
+Команда `ab_tool.py ram` проверяет шаблон очереди SYNC, поля, путь ACK, начальный NETCP и отпечаток экспорта. `g2 project.json ram` сверяет плату с отчётом. [Память и нагрузка](references/ram-load.md)
+
 ## 2.8.0
 
 Проверка начального NETCP и привязка платы AppBlocks к локальной сборке и эмуляции. [Renode G2](references/renode-g2.md)
