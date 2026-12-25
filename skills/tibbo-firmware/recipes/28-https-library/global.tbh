@@ -1,0 +1,12 @@
+#define LAB_ENABLED 0
+#define BOARD_IP "192.0.2.2"
+#define SERVER_NAME "g2-check.test"
+#define HTTP_DNS_SERVER "192.0.2.53"
+#define SOCK_MAX_SIGNATURE_LEN 10
+#define HTTP_MAX_QUEUE 1
+#define HTTP_TLS_BUFF_PAGES 150
+#define HTTP_RX_BUFF 8
+#define HTTP_TX_BUFF 8
+include "libraries/sock/sock.tbh"
+include "libraries/dns/dns.tbh"
+include "libraries/http/http.tbh"

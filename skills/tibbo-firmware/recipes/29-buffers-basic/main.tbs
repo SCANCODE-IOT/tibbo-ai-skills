@@ -1,0 +1,49 @@
+include "global.tbh"
+
+'No network traffic. Socket 0 belongs to this project.
+dim scanning as byte
+dim index_no as byte
+dim low_water as word
+
+sub on_sys_init()
+    dim previous as byte
+    dim nr as word
+    dim nt as word
+    previous = sock.num
+    sock.num = 0
+    scanning = 0
+    sys.debugprint("TiOS " + sys.version + "\r\n")
+    sys.debugprint("total pages=" + str(sys.totalbuffpages) + " free before=" + str(sys.freebuffpages) + "\r\n")
+    nr = sock.rxbuffrq(RX_PAGES)
+    nt = sock.txbuffrq(TX_PAGES)
+    sys.buffalloc()
+    low_water = sys.freebuffpages
+    sys.debugprint("RX pages=" + str(nr) + " TX pages=" + str(nt) + " free after=" + str(low_water) + "\r\n")
+    if nr <> RX_PAGES or nt <> TX_PAGES then sys.debugprint("Partial allocation\r\n")
+    sys.debugprint("Sockets=" + str(sock.numofsock) + " Press MD to inspect\r\n")
+    sock.num = previous
+end sub
+
+sub on_button_pressed()
+    if scanning = 1 then exit sub
+    index_no = 0
+    scanning = 1
+end sub
+
+sub on_sys_timer()
+    dim previous as byte
+    if sys.freebuffpages < low_water then low_water = sys.freebuffpages
+    if scanning = 0 then exit sub
+    if index_no >= sock.numofsock then
+        scanning = 0
+        sys.debugprint("Free pages=" + str(sys.freebuffpages) + " sampled minimum=" + str(low_water) + "\r\n")
+        exit sub
+    end if
+    previous = sock.num
+    sock.num = index_no
+    sys.debugprint("socket=" + str(index_no) + " state=" + str(sock.state) + "\r\n")
+    sys.debugprint("RX used/capacity=" + lstr(sock.rxlen) + "/" + lstr(sock.rxbuffsize) + "\r\n")
+    sys.debugprint("TX used/capacity=" + lstr(sock.txlen) + "/" + lstr(sock.txbuffsize) + "\r\n")
+    sock.num = previous
+    index_no = index_no + 1
+end sub

@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.." || exit 2
 # python3 on Linux/macOS, python on Windows (Git Bash); override with PY=...
 if [ -z "$PY" ]; then if python3 -c "" >/dev/null 2>&1; then PY=python3; else PY=python; fi; fi
 fail=0
+"$PY" -m unittest discover -s tests -p 'test_*.py' || fail=1
 for pair in "autowater 0" "bad_poe_m2_in_s11 1" "gallery_tpp3 0" "gallery_tpp2 0" "good_tpp2 0" "adc_lte 0" "bad_24v 1" "bad_terminal 1" "greenhouse_tpp3 0" "onewire_62_21 0" "product_snmp_gw 0" "product_email_notifier 0" "product_mqtt_eth 0" "product_mqtt_wifi 0" "product_mqtt_cell 1"; do
   set -- $pair
   "$PY" scripts/tps_check.py check "tests/$1.json" >/dev/null; rc=$?
@@ -89,6 +90,7 @@ printf 'sub on_sock_event(newstate as pl_sock_state, newstatesimple as pl_sock_s
 # recipes: every one is clean for the linter; compiled when Tibbo's Node.js compiler is installed
 rfail=0; rn=0
 for d in recipes/*/; do
+  [ "$d" != "recipes/28-https-library/" ] || { echo "skip recipe 28: use local_tide.py --http-libraries"; continue; }
   rn=$((rn+1))
   "$PY" scripts/tibbo_lint.py "$d" >"$T/out" 2>&1 || { echo "FAIL recipe lint $d"; cat "$T/out"; rfail=1; }
   # a recipe marked "latest_platforms" may use names of Tibbo's current platform files only (and nothing else)
@@ -103,6 +105,7 @@ NH="${TIBBO_BASIC_HOME:-$HOME/.tibbo/tibbo-basic}"
 if [ -f "$NH/server/out/compiler/compile-project.js" ] && command -v node >/dev/null 2>&1; then
   rfail=0
   for d in recipes/*/; do
+    grep -q '"compiler": "TIDE"' "$d/recipe.json" && continue
     [ -f "$d/main.tc" ] && continue          # Tibbo C: only TIDE and the cloud compiler build it
     rm -rf "$T/rb"; cp -r "$d" "$T/rb"      # build a copy: the compiler leaves tmp/ next to the project
     if ! env TIDE_DIR=/nonexistent "$PY" scripts/tibbo_build.py "$T/rb" --node --out "$T/r.tpc" >"$T/out" 2>&1; then
@@ -116,7 +119,7 @@ if [ -f "$NH/server/out/compiler/compile-project.js" ] && command -v node >/dev/
 else echo "skip recipe compilation (Tibbo's Node.js compiler is not installed)"; fi
 env -u PYTHONUTF8 PYTHONIOENCODING=cp1251 "$PY" scripts/tibbo_lint.py tests/lint/bad.tbs >/dev/null 2>"$T/err"; [ $? = 1 ] && echo "ok   lint non-UTF-8 console" || { echo "FAIL lint cp1251"; cat "$T/err"; fail=1; }
 # skills_update.py: in-place update from local zips, refusal for plugin installs, broken archive keeps the install
-U=$(mktemp -d); mkdir -p "$U/skills" "$U/zips" "$U/bad"
+U=$(mktemp -d); mkdir "$U/skills" "$U/zips" "$U/bad"
 cp -r . "$U/skills/tibbo-firmware"; cp -r ../appblocks "$U/skills/appblocks" 2>/dev/null || mkdir -p "$U/skills/appblocks"
 (cd .. && "$PY" -c "import shutil,sys; [shutil.make_archive(sys.argv[1]+'/'+n, 'zip', '.', n) for n in ('tibbo-firmware','appblocks')]" "$U/zips") 2>/dev/null
 if [ -f "$U/zips/appblocks.zip" ]; then
@@ -126,14 +129,14 @@ if [ -f "$U/zips/appblocks.zip" ]; then
   "$PY" "$U/skills/tibbo-firmware/scripts/skills_update.py" --from "$U/bad" >"$U/out" 2>&1
   [ $? = 1 ] && [ -f "$U/skills/tibbo-firmware/SKILL.md" ] && echo "ok   skills_update keeps install on a bad archive" || { echo "FAIL skills_update bad archive"; cat "$U/out"; fail=1; }
 fi
-P="$U/.claude/plugins/cache/x/skills"; mkdir -p "$P"; cp -r "$U/skills/tibbo-firmware" "$P/"
+P="$U/.claude/plugins/cache/x/skills"; "$PY" -c "import os,sys; os.makedirs(sys.argv[1])" "$P"; cp -r "$U/skills/tibbo-firmware" "$P/"
 "$PY" "$P/tibbo-firmware/scripts/skills_update.py" >"$U/out" 2>&1; rc=$?
 [ "$rc" = 2 ] && grep -q "/plugin update" "$U/out" && echo "ok   skills_update refuses plugin installs" || { echo "FAIL skills_update plugin path (rc=$rc)"; cat "$U/out"; fail=1; }
 rm -rf "$U"
 # tibbo_build.py: offline - consent for the cloud, local build through tmake (test stand-in), errors, release copy
 B=$(mktemp -d); cp -r tests/build/proj "$B/proj"
 # a stand-in for an installed TIDE, made here so that no *.exe ships with the skill: same folder layout as the real one
-FT="$B/fake_tide"; mkdir -p "$FT/Bin" "$FT/Platforms/TPP3W(G2)/firmware" "$FT/Platforms/src/2_01_03" "$FT/Platforms/src/2_01_05" "$FT/Platforms/src/2_00_01(For TR610 the original 2_00)"
+FT="$B/fake_tide"; "$PY" -c "import os,sys; [os.makedirs(p,exist_ok=True) for p in sys.argv[1:]]" "$FT/Bin" "$FT/Platforms/TPP3W(G2)/firmware" "$FT/Platforms/src/2_01_03" "$FT/Platforms/src/2_01_05" "$FT/Platforms/src/2_00_01(For TR610 the original 2_00)"
 cp tests/build/fake_tmake.py "$FT/Bin/tmake.exe"; chmod +x "$FT/Bin/tmake.exe"; : > "$FT/Bin/tupload.exe"; printf x > "$FT/Bin/WinPcap_4_1_3.exe"
 printf '<html><body><b>5.04.50</b> platform update</body></html>\n' > "$FT/whatsnew.html"
 printf "' test platform\n" > "$FT/Platforms/TPP3W(G2)/TPP3W(G2).tph"; printf x > "$FT/Platforms/TPP3W(G2)/firmware/tios-tpp3w(g2)-4_02_00.bin"

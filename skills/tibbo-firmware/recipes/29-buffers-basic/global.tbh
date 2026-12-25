@@ -1,0 +1,2 @@
+#define RX_PAGES 4
+#define TX_PAGES 4

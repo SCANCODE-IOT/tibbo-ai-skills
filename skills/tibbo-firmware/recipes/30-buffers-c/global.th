@@ -1,0 +1,5 @@
+#ifndef GLOBAL_TH
+#define GLOBAL_TH
+#define RX_PAGES 4
+#define TX_PAGES 4
+#endif

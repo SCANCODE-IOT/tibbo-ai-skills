@@ -244,10 +244,7 @@ Flow inside `on_sock_event` for your socket:
 1. `PL_SST_EST_AOPENED` → `sock.tlsdeinit`, `romfile.open(CA_CERT)`, `sock.tlsinit(romfile.offset)`,
    `sock.tlshandshake(SERVER_HOST)` (host must match the certificate name). Check each `pl_tls_result`.
 2. `PL_SST_EST_TLS` → handshake done: `sock.tlssetdata(...)`, `sock.send`.
-3. Handshake failure: the socket closes without data, or your own timeout fires. The state `PL_SST_EST_TLS_FAILED`
-   (→ `sock.rxclear`, `sock.reset`) and `sock.tlsinitfromarray` exist only in Tibbo's newest platform files: the default
-   compiler, the cloud compiler and older TIDE answer "undeclared identifier" (`tibbo_lint.py` warns). Complete
-   program without them: `recipes/16-https-get-tls`.
+3. Handle closure and a bounded timeout. Use `PL_SST_EST_TLS_FAILED` only if declared for this board in the selected headers. Check `sock.tlsinitfromarray` separately. See [the compiled matrix](tls-compatibility.md) and recipe 16.
 4. `newstatesimple = PL_SSTS_CLOSED` → `sock.rxclear`, `sock.txclear`, `sock.tlsdeinit`.
 Data: `sock.tlsgetdata(255)` in a loop until empty (in on_sock_data_arrival).
 Buffers: 1 page = 256 bytes; ~6 RX/6 TX pages for ECDSA P-256, raise to 8 for RSA-2048.
@@ -256,8 +253,7 @@ CA certificate: DER file added to the project as a resource. TLS exists only on 
 Gen3 devices (TPP2W(G3), TPP3W(G3), EM3000W): "TLS1.3 across up to 10 concurrent TCP sessions" (tibbo.com front
 page, 6 and 16 December 2026, "Contact support@tibbo.com for details"; sample `SSL_MULTI_SERVER`). The platform files
 (github.com/tibbotech/platforms, 8 December 2026) have no property or constant for choosing the TLS version, so a
-program calls `sock.tlsinit` as usual; which TiOS version brings 1.3 is not published (asked Tibbo on 16 December
-2026). Do not promise TLS 1.3 to a user on a specific TiOS without that answer. EM2206W (new platform, same `tls`
+program calls `sock.tlsinit` as usual. [Downloads commit acd07be](https://github.com/tibbotech/Downloads/commit/acd07bed5309d24c9cea7111a1b2c39c42fe8f7b) labels TPP2W(G3) 4.01.09 TLS 1.3 enabled. Verify negotiation separately on each target. EM2206W (new platform, same `tls`
 headers as EM3000W) is not named in the announcement.
 **Changing the certificate without reflashing** (keep it in a flash disk file, load it into a byte array,
 `sock.tlsinitfromarray(arr, len)`): `recipes/23-tls-ca-update-pull` (device downloads a new CA over HTTPS into RAM,

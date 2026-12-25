@@ -131,3 +131,13 @@ sh tests/run.sh
 
 `check`, `summary`, `flow` и `tps` на каждом примере, уникальность ID, регрессии для ссылок из дашбордов
 и интервала обновления, связка с `tps_check.py`, если `tibbo-firmware` лежит рядом.
+
+## 2.8.0
+
+Проверка начального NETCP и привязка платы AppBlocks к локальной сборке и эмуляции. [Renode G2](references/renode-g2.md)
+
+Проверка JSON Zephyr, оценка FSDB и сопоставление с экспортом C/C++. [Zephyr](references/zephyr-local.md)
+
+[Локальные проверки TLS и SNI](references/tls-diagnostics.md). Установите оба навыка рядом. Запуск тестов из папки навыка `python -m unittest discover -s tests -p test_tls.py`.
+
+[TIDE · Tibbo BASIC / C](../tibbo-firmware/references/tide-basic-c.md)

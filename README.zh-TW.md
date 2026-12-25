@@ -37,7 +37,7 @@ Tibbo 裝置跑的是 TiOS：事件驅動的作業系統，有自己的 BASIC �
 
 | 技能 | AI 可以做什麼 |
 |---|---|
-| [**tibbo-firmware**](skills/tibbo-firmware/) | 為 TiOS（TPP2/TPP3、DS、EM、WM、WS 系列）撰寫、審查、除錯 Tibbo BASIC / Tibbo C 韌體；從產生器或 23 個現成程式開始（`tibbo_new.py`、`recipes/`，其中一個示範如何透過網路更換 TLS 根憑證）；依照你的平台檢查 API 是否正確（`tibbo_lint.py`），並**用 Tibbo 自己的編譯器編譯**（`tibbo_build.py`）；在網路上找裝置、不開 TIDE 上傳韌體（`tibbo_device.py`，實驗性）；依需求挑選 Tibbit、排進 TPS 插槽，檢查訊號線、UART/中斷、接頭、PoE 與 +5 V 電源預算；畫出電路板與韌體狀態圖。也涵蓋 Linux 板 LTPP3(G2) 的 Tibbit、電源、插槽與入門。 |
+| [**tibbo-firmware**](skills/tibbo-firmware/) | 為 TiOS（TPP2/TPP3、DS、EM、WM、WS 系列）撰寫、審查、除錯 Tibbo BASIC / Tibbo C 韌體；從產生器或 30 個範例開始（`tibbo_new.py`、`recipes/`，其中一個示範如何透過網路更換 TLS 根憑證）；依照你的平台檢查 API 是否正確（`tibbo_lint.py`），並**用 Tibbo 自己的編譯器編譯**（`tibbo_build.py`）；在網路上找裝置、不開 TIDE 上傳韌體（`tibbo_device.py`，實驗性）；依需求挑選 Tibbit、排進 TPS 插槽，檢查訊號線、UART/中斷、接頭、PoE 與 +5 V 電源預算；畫出電路板與韌體狀態圖。也涵蓋 Linux 板 LTPP3(G2) 的 Tibbit、電源、插槽與入門。 |
 | [**appblocks**](skills/appblocks/) | 說明、審查、修改與產生 [AppBlocks](https://appblocks.io) 專案（匯出的 JSON）；畫出邏輯流程圖；透過 `tibbo-firmware` 檢查硬體；從 6 個 TiOS 現成專案開始；用 Tibbo 的 TIDE 編譯器編譯產生的韌體；設定自己的 MQTT broker；操作 AppBlocks Cloud API（專案、裝置、OTA、workflow），任何寫入前都先確認；說明 Tibbo 建議新的 TPS 專案採用的 **Zephyr**（何時仍適合 TiOS、如何載入 TPS、如何轉換專案）；在 appblocks.io 的 79 個專案中找現成範例；優先推薦 Tibbo 的現成產品（Modbus → MQTT 與 Modbus ↔ SNMP 閘道器、附 LCD 的 Modbus TCP → RTU 閘道器、e-mail 警報通知），並檢查有多個料號的專案（每個料號的每個插槽只能有一個 Tibbit）。 |
 
 兩個技能要一起安裝：AppBlocks 專案的硬體由 `tibbo-firmware` 的 TPS 檢查器驗證，

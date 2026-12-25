@@ -3,6 +3,28 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.8.0] - 2026-12-25
+
+### TIDE, TLS diagnostics and local Zephyr development
+
+- **tibbo-firmware** adds seven TIDE examples (24–30) for Tibbo BASIC and Tibbo C. Compare direct HTTPS with the HTTP library, inspect SNI and check socket buffer use. Local builds now report memory use and can verify embedded DER resources byte for byte.
+- **appblocks** checks Zephyr startup defaults, including DHCP on blank storage, estimates FSDB space and compares JSON with exported C/C++. Review custom changes before regenerating the project.
+- **Both skills** now distinguish AppBlocks Simulator, Cloud ADK, Renode and physical boards. Check a local Zephyr export, build with an installed west toolchain and inspect a G2 image before emulation. The guide covers stack usage, TLS allocations and storage reuse.
+- **Verification** ran 200 Debug and Release builds with TIDE 5.04.50. The Renode regression uses a synthetic probe. HTTPS interoperability runs on the host. Full local Zephyr builds require a matching SDK and modules. Hardware and sustained load remain unverified.
+
+Recipe 28 requires your own AppBlocks TiOS 2_01_05 export. From `tibbo-firmware`, run `python scripts/tibbo_http_example.py C:/export/libraries C:/work/https28`. The helper checks six files by SHA-256 and creates a separate project. The new network examples start with traffic disabled.
+
+### Что нового в 2.8.0
+
+- **TIDE и Tibbo BASIC/C.** В каталоге теперь 30 примеров. В рецептах 24–30 можно сравнить прямой вызов HTTPS с библиотекой HTTP, проверить SNI и разобраться с буферами сокетов. При локальной сборке можно сверить встроенный DER с исходным файлом и посмотреть расход памяти.
+- **AppBlocks.** Проверяйте начальное значение NETCP на пустой памяти и поведение после загрузки настроек. Сравнение JSON с экспортом C/C++ помогает заметить ручные правки, которые пропадут при повторной генерации.
+- **Zephyr и Renode.** Добавили проверку окружения, сборку через установленный west, разбор образа G2 и сценарии изолированной эмуляции. В руководстве разобраны повторное использование места FSDB, расход стеков и пула TLS.
+- **Границы проверки.** В TIDE 5.04.50 успешно прошли 200 сборок Debug и Release. Для регрессии в Renode использовали тестовую прошивку, для HTTPS — клиент на ПК. Полная локальная сборка Zephyr с целевым SDK, работа на плате и запас памяти под длительной нагрузкой требуют отдельной проверки.
+
+Для рецепта № 28 нужны библиотеки из вашей выгрузки AppBlocks TiOS 2_01_05. Команда выше проверит шесть файлов и создаст рабочую копию проекта. В новых сетевых примерах обмен по умолчанию отключён.
+
+[Рецепты TIDE](https://github.com/SCANCODE-IOT/tibbo-ai-skills/blob/v2.8.0/skills/tibbo-firmware/references/recipes.md) · [TLS и SNI](https://github.com/SCANCODE-IOT/tibbo-ai-skills/blob/v2.8.0/skills/tibbo-firmware/references/tls-diagnostics.md) · [Zephyr и Renode](https://github.com/SCANCODE-IOT/tibbo-ai-skills/blob/v2.8.0/skills/tibbo-firmware/references/renode-g2.md)
+
 ## [2.7.0] - 2026-12-16
 
 **Tibbo's December updates: product changes, copies of Tibbo's product projects, the TiOS vs Zephyr comparison, SNMP,

@@ -1,0 +1,117 @@
+include "global.tbh"
+
+'One manual attempt per MD. No credentials or automatic reconnects.
+dim phase as byte
+dim ticks as byte
+dim started as byte
+dim ready as byte
+dim tls_owned as byte
+dim domain as string
+
+declare sub finish_probe(reason as string)
+
+sub finish_probe(reason as string)
+    sys.debugprint(reason + "\r\n")
+    phase = 0
+    if sock.statesimple <> PL_SSTS_CLOSED then sock.reset()
+    sock.rxclear()
+    sock.txclear()
+    if tls_owned = 1 then
+        sock.tlsdeinit()
+        tls_owned = 0
+    end if
+end sub
+
+sub on_sys_init()
+    dim nr as word
+    dim nt as word
+    dim ns as word
+    phase = 0
+    started = 0
+    ready = 0
+    tls_owned = 0
+    sys.debugprint("TiOS " + sys.version + "\r\n")
+    if LAB_ENABLED = 0 or SERVER_IP = "192.0.2.1" or BOARD_IP = "192.0.2.2" then
+        sys.debugprint("Set lab addresses, CA and LAB_ENABLED first\r\n")
+        exit sub
+    end if
+    net.ip = BOARD_IP
+    net.netmask = "255.255.255.0"
+    sock.num = 0
+    sock.protocol = PL_SOCK_PROTOCOL_TCP
+    sock.inconmode = PL_SOCK_INCONMODE_NONE
+    sock.targetinterface = PL_SOCK_INTERFACE_NET
+    sock.targetip = SERVER_IP
+    sock.targetport = 443
+    nr = sock.rxbuffrq(8)
+    nt = sock.txbuffrq(8)
+    ns = sock.tlsbuffrq(TLS_PAGES)
+    sys.buffalloc()
+    if nr <> 8 or nt <> 8 or ns <> TLS_PAGES then
+        sys.debugprint("Insufficient buffers\r\n")
+        exit sub
+    end if
+    ready = 1
+    sys.debugprint("Ready. Press MD\r\n")
+end sub
+
+sub on_button_pressed()
+    dim previous as byte
+    dim rc as byte
+    if ready = 0 or phase <> 0 then exit sub
+    if started >= 2 then exit sub
+    previous = sock.num
+    sock.num = 0
+    if sock.statesimple = PL_SSTS_CLOSED then
+        domain = SERVER_NAME
+        if started = 1 then domain = SECOND_NAME
+        romfile.open("lab-ca.der")
+        if romfile.size = 0 or romfile.offset = 0 then
+            sys.debugprint("No CA resource\r\n")
+        else
+            rc = sock.tlsinit(romfile.offset)
+            sys.debugprint("tlsinit=" + str(rc) + "\r\n")
+            if rc = PL_TLS_SUCCESS then
+                tls_owned = 1
+                ticks = 0
+                phase = 1
+                sys.debugprint("TCP start " + domain + "\r\n")
+                sock.connect()
+            end if
+        end if
+    end if
+    sock.num = previous
+end sub
+
+sub on_sock_event(newstate as pl_sock_state, newstatesimple as pl_sock_state_simple)
+    dim rc as byte
+    if sock.num <> 0 or phase = 0 then exit sub
+    sys.debugprint("state=" + str(newstate) + "\r\n")
+    if newstate = PL_SST_EST_AOPENED and phase = 1 then
+        rc = sock.tlshandshake(domain)
+        sys.debugprint("handshake start=" + str(rc) + "\r\n")
+        if rc <> PL_TLS_SUCCESS then
+            finish_probe("Handshake not started")
+            exit sub
+        end if
+        phase = 2
+        started = started + 1
+    else if newstate = PL_SST_EST_TLS and phase = 2 then
+        finish_probe("TLS ready. Check receiver for SNI")
+    else if newstatesimple = PL_SSTS_CLOSED then
+        finish_probe("Closed. Check receiver for ClientHello")
+    end if
+end sub
+
+sub on_sys_timer()
+    dim previous as byte
+    if phase = 0 then exit sub
+    ticks = ticks + 1
+    if ticks >= 40 then
+        previous = sock.num
+        sock.num = 0
+        sys.debugprint("phase=" + str(phase) + "\r\n")
+        finish_probe("Timeout")
+        sock.num = previous
+    end if
+end sub

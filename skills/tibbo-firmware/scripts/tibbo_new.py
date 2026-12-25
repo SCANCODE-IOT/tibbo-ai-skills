@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Create a new TIDE project (Tibbo BASIC) that compiles from the first try.
-Создаёт новый проект TIDE, который собирается с первого раза: плата + библиотеки -> .tpr, global.tbh,
-main.tbs с обработчиками событий и вызовами библиотек, device.tbs со всеми callback_* библиотек.
+"""Create a TIDE project for Tibbo BASIC or Tibbo C.
+Создаёт проект TIDE для BASIC или C. В проектах C с библиотеками BASIC добавляет
+объявления и процедуры для вызова библиотек из обработчиков на C.
 
 Usage:
   python3 scripts/tibbo_new.py <folder> --platform "TPP3W(G2)" [--libs dhcp,settings,sntp] [--name myapp]
-                               [--release] [--force]
+                               [--language basic|c] [--events on_button_pressed,on_sys_timer]
+                               [--resource ca.der] [--release] [--force]
+  C: main.tc + global.th. With --libs, BASIC library calls and callbacks live in device.tbs.
+  --resource FILE may be repeated. Files are copied byte for byte as binary resources.
   python3 scripts/tibbo_new.py --list                 # libraries the generator knows, with what each one is for
   python3 scripts/tibbo_new.py --list-platforms
 
@@ -14,7 +17,7 @@ What it knows that is easy to get wrong:
   - libraries depend on each other (dhcp needs sock; on Wi-Fi platforms dhcp also needs wln);
   - every callback_* a library declares must exist in the project, with the exact arguments;
   - every *_proc_* of a library must be called from the right event handler.
-Then: write your code in main.tbs and build with  python3 scripts/tibbo_build.py <folder>.
+Then edit main.tbs or main.tc and build with python3 scripts/tibbo_build.py <folder> --local.
 Data: data/libraries.json (scripts/build_lib_data.py), data/tios_api.json. Python 3.9+, standard library only.
 Exit codes: 0 - created, 2 - bad input.
 """
@@ -81,7 +84,7 @@ def callback_body(name, objects, wifi, order=()):
 
 
 def load(name):
-    return json.load(open(ROOT / "data" / name, encoding="utf-8"))
+    return json.loads((ROOT / "data" / name).read_text(encoding="utf-8"))
 
 
 def resolve(libs, known, wifi):
@@ -97,6 +100,39 @@ def resolve(libs, known, wifi):
     for n in libs:
         add(n)
     return order
+
+
+def c_signature(signature):
+    types = {"byte": "unsigned char", "word": "unsigned int", "dword": "unsigned long",
+             "integer": "int", "string": "string"}
+    args = []
+    for arg in signature.split(",") if signature else []:
+        var, typ = arg.strip().split(" as ")
+        typ = typ.split("(")[0].removeprefix("enum ")
+        args.append(types.get(typ, "enum " + typ) + " " + var)
+    return ", ".join(args)
+
+
+def c_project(events, hooks, init, mixed, name, platform):
+    header = ["#ifndef GLOBAL_TH", "#define GLOBAL_TH", "",
+              "/* %s - %s */" % (name, platform)]
+    source = ['#include "global.th"', ""]
+    bridge = ["'BASIC entry points used by main.tc"]
+    impl = []
+    if mixed:
+        header.append('#includeb "bridge.tbh"')
+    header.extend(["", "#endif"])
+    for ev, sig in events.items():
+        source += ["void %s(%s)" % (ev, c_signature(sig)), "{"]
+        calls = init if ev == "on_sys_init" else hooks.get(ev, [])
+        if calls:
+            fn = "fw_" + ev
+            bridge.append("declare sub %s(%s)" % (fn, sig))
+            impl += ["sub %s(%s)" % (fn, sig)] + ["\t"+line for line in calls] + ["end sub", ""]
+            args = ", ".join(a.strip().split(" as ")[0] for a in sig.split(",") if a)
+            source.append("\t%s(%s);" % (fn, args))
+        source += ["\t/* Add application logic here. */", "}", ""]
+    return header, source, bridge, impl
 
 
 def main(argv):
@@ -115,7 +151,24 @@ def main(argv):
         print(", ".join(sorted(api["platforms"])))
         return 0
     opt = lambda k: argv[argv.index(k) + 1] if k in argv and argv.index(k) + 1 < len(argv) else None
-    pos = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in ("--platform", "--libs", "--name"))]
+    valued = {"--platform", "--libs", "--name", "--language", "--events", "--resource"}
+    flags = {"--force", "--release"}
+    for i, arg in enumerate(argv):
+        if arg.startswith("--") and arg not in valued | flags:
+            print("Неизвестный параметр: " + arg)
+            return 2
+        if arg in valued and (i+1 == len(argv) or argv[i+1].startswith("--") or not argv[i+1]):
+            print("Нужно значение для " + arg)
+            return 2
+        if arg in valued - {"--resource"} and argv.count(arg) > 1:
+            print("Повтор параметра " + arg)
+            return 2
+    pos = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i-1] not in valued)]
+    lang = (opt("--language") or "basic").lower()
+    if lang not in ("basic", "c") or len(pos) > 1:
+        print("Укажите одну папку и --language basic или --language c")
+        return 2
+    extras = [Path(argv[i+1]) for i,a in enumerate(argv) if a == "--resource"]
     platform = opt("--platform")
     if not pos or not platform:
         print("нужно: <папка> --platform \"<платформа>\" (список: --list-platforms)")
@@ -163,6 +216,26 @@ def main(argv):
                 defines.append(optional[o]["define"])
     folder = Path(pos[0])
     name = opt("--name") or re.sub(r"[^A-Za-z0-9_]+", "_", folder.resolve().name) or "app"
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", name) or re.fullmatch(r"(?i:con|aux|prn|nul|com\d|lpt\d)", name):
+        print("Недопустимое имя проекта")
+        return 2
+    reserved = {"main.tc","global.th","main.tbs","global.tbh","device.tbs","bridge.tbh",
+                name.lower()+".tpr",name.lower()+".tpc"} | {v[0] for v in RESOURCES.values()}
+    for path in extras:
+        if not path.is_file() or path.name.lower() in reserved or path.suffix.lower() in (
+                ".tpr",".tc",".th",".tbs",".tbh",".tpc") or re.search(r"[\r\n=;]",path.name):
+            print("Отсутствующий, повторный или недопустимый ресурс: %s" % path.name)
+            return 2
+        reserved.add(path.name.lower())
+    available = dict(api["platforms"][platform]["events"])
+    for feature in optional.values():
+        if feature["define"] in defines:
+            available.update(feature.get("events",{}))
+    requested = [e.strip().lower() for e in (opt("--events") or "").split(",") if e.strip()]
+    for ev in requested:
+        if ev not in available:
+            print("Нет события %s на %s с выбранными объектами" % (ev, platform))
+            return 2
     if folder.exists() and any(folder.iterdir()) and "--force" not in argv:
         print("папка %s не пуста (перезаписать - --force)" % folder)
         return 2
@@ -189,14 +262,18 @@ def main(argv):
         if n == "dhcp" and "net" not in objects:
             body = ["'no Ethernet here: start DHCP for Wi-Fi after association - dhcp_start(PL_SOCK_INTERFACE_WLN, \"\", \"\")"]
         init += body
+    events = {"on_sys_init": ""}
+    for ev in EVENT_ORDER[1:] + requested:
+        if ev in hooks or ev in requested:
+            events[ev] = api["events"][ev][available[ev]] if ev in available else EVENT_SIGNATURE[ev]
     m = ['include "global.tbh"', "", "'" + "-" * 67, "sub on_sys_init()"]
     m += ["\t" + x for x in (init or ["'your initialization"])]
     m += ["\t'your initialization goes here; one sys.buffalloc() after ALL buffer requests", "end sub"]
-    for ev in EVENT_ORDER[1:]:
-        if ev not in hooks:
+    for ev in events:
+        if ev == "on_sys_init":
             continue
-        m += ["", "'" + "-" * 67, "sub %s(%s)" % (ev, EVENT_SIGNATURE[ev])]
-        m += ["\t" + c for c in hooks[ev]]
+        m += ["", "'" + "-" * 67, "sub %s(%s)" % (ev, events[ev])]
+        m += ["\t" + c for c in hooks.get(ev, [])]
         m += ["\t'your code", "end sub"]
 
     # ---- device.tbs
@@ -227,6 +304,15 @@ def main(argv):
         t.append("defines=" + "".join(" /d" + x for x in defines))
     t.append("")
     files = [("main.tbs", "basic", "project"), ("global.tbh", "header", "project"), ("device.tbs", "basic", "project")]
+    if lang == "c":
+        header, source, bridge, impl = c_project(events, hooks, init, bool(order), name, platform)
+        files = [("main.tc","c","project"), ("global.th","cheader","project")]
+        if order:
+            files += [("global.tbh","header","project"), ("bridge.tbh","header","project"),
+                      ("device.tbs","basic","project")]
+            g.append('include "bridge.tbh"')
+            d.extend(impl)
+    files.extend((path.name,"binary","project") for path in extras)
     res = []
     for n in order:
         if n in RESOURCES:
@@ -241,9 +327,18 @@ def main(argv):
     def write(fn, lines_or_text):
         text = lines_or_text if isinstance(lines_or_text, str) else "\r\n".join(lines_or_text) + "\r\n"
         (folder / fn).write_bytes(text.encode("utf-8"))
-    write("global.tbh", g)
-    write("main.tbs", m)
-    write("device.tbs", d)
+    if lang == "basic" or order:
+        write("global.tbh", g)
+        write("device.tbs", d)
+    if lang == "basic":
+        write("main.tbs", m)
+    else:
+        write("global.th", header)
+        write("main.tc", source)
+        if order:
+            write("bridge.tbh", bridge)
+    for path in extras:
+        (folder / path.name).write_bytes(path.read_bytes())
     write(name + ".tpr", t)
     for fn, content in res:
         write(fn, content)
@@ -255,10 +350,10 @@ def main(argv):
     added = [n for n in order if n not in libs]
     if added:
         print("  добавлены сами, потому что нужны выбранным: %s" % ", ".join(added))
-    print("  обработчики событий: %s; заготовки callback_*: %d" % (", ".join(["on_sys_init"] + [e for e in EVENT_ORDER[1:] if e in hooks]), ncb))
+    print("  обработчики событий: %s; заготовки callback_*: %d" % (", ".join(events), ncb))
     if platform in (api.get("newer_platforms") or []):
         print("ВНИМАНИЕ: " + ("%s есть только в новых файлах платформ Tibbo: компилятор Tibbo по умолчанию, облачный компилятор и TIDE со старыми платформами его не знают. Сборка - после python3 scripts/tibbo_build.py --setup-node --yes --latest-platforms" % platform))
-    print("Дальше: код в main.tbs, сборка - python3 scripts/tibbo_build.py %s" % folder)
+    print("Дальше: код в %s, сборка - python scripts/tibbo_build.py \"%s\" --local" % ("main.tc" if lang == "c" else "main.tbs",folder))
     return 0
 
 

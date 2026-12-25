@@ -1,5 +1,12 @@
 # github.com/tibbotech — what to use for what (≈180 public repos, surveyed Oct 2026)
 
+## Изменения, проверенные 24.12.2026
+
+- [tibbotech/libraries, 16 декабря](https://github.com/tibbotech/libraries/commit/2d952fe41fb7a3c5058035b6582bcd197ddf8b63) изменяет upgrade/upgrade.tbs. При ревью обновления прошивки сверяйте именно этот файл с локальной версией. Это не изменение http.tbs.
+- [tide-proxy, 17 декабря](https://github.com/tibbotech/tide-proxy/commit/69de7d58e03b8961818d60ca7d40bc1214401638) исправляет написание JLink.exe. Загрузка не проверялась.
+- [Platforms, 8 декабря](https://github.com/tibbotech/platforms/tree/970c7872fcb76d310f187ce7bfcb1075ec1cc199/Platforms) содержит EM2206W. Для G2 и G3 сравнение с установленным набором показано в [матрице TLS](tls-compatibility.md).
+- [Wiegand Gateway](https://github.com/tibbotech/wiegand-gateway/tree/78e628c73ef58c96e402165b153a07c9dfa29602) опубликован для AppBlocks и Zephyr. Описание и предупреждения в [tibbo-products.md](../../appblocks/references/tibbo-products.md).
+
 Raw files: `https://raw.githubusercontent.com/tibbotech/<repo>/master/<path>` (some repos use `main`).
 Clone works with `git clone --depth 1 https://github.com/tibbotech/<repo>`.
 

@@ -15,10 +15,12 @@ The platform is taken from --platform or from the .tpr in the checked folder.
 
 Usage:
   python3 scripts/tibbo_lint.py <file or folder>... [--platform "TPP3W(G2)"] [--json]
+--platforms DIR: inspect TLS declarations in a particular TIDE Platforms tree.
 Files: .tbs .tbh (Tibbo BASIC), .tc .th (Tibbo C). Folders are scanned recursively.
 Exit codes: 0 - no errors, 1 - errors found, 2 - bad input.
 Data: data/platform_api.json (exact API per platform, from Tibbo's compiler), data/tios_api.json, data/libraries.json.
 """
+from pathlib import Path
 import difflib
 import json
 import os
@@ -57,7 +59,8 @@ def strip_basic(line):
 def strip_c(text):
     """Remove comments and string/char literals from C text, keep line breaks."""
     def blank(m):
-        return re.sub(r"[^\n]", " ", m.group(0))
+        blanked = re.sub(r"[^\n]", " ", m.group(0))
+        return "_" + blanked[1:] if m[0][0] in ("'", '"') else blanked
     return re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', blank, text, flags=re.S)
 
 
@@ -133,7 +136,7 @@ def find_tpr(paths):
         return None
     info = {"path": found[0], "platform": None, "defines": "", "files": []}
     section = None
-    for line in open(found[0], encoding="utf-8", errors="replace"):
+    for line in Path(found[0]).read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         m = re.match(r"\[(.+)\]$", line)
         if m:
@@ -205,6 +208,57 @@ FOREIGN_CALLS = {"print": "вывод - sys.debugprint(\"...\")", "printf": "в�
                  "format": "форматирования нет: str(), hex(), ftostr()", "substring": "подстрока - mid(s, pos, len)",
                  "ucase": "такой функции нет", "lcase": "такой функции нет", "trim": "такой функции нет",
                  "replace": "такой функции нет: instr() + left()/mid()/right()", "split": "такой функции нет: instr() + mid()"}
+
+
+def c_events(src, api, exact, enabled_optional, platform, add):
+    """Check handler definitions, not function declarations or calls."""
+    if not api:
+        return
+    names = dict(exact["events"]) if exact else {k:0 for k in api["events"]}
+    if exact:
+        for obj in enabled_optional:
+            names.update(exact["optional"][obj].get("events",{}))
+    defs = {}
+    for f, lines, basic in src:
+        if basic:
+            for n,line in enumerate(lines,1):
+                m = re.match(r"\s*(?:public\s+)?sub\s+(on_\w+)\b",line,re.I)
+                if m:
+                    defs[m[1].lower()] = (f,n)
+    for f, lines, basic in src:
+        if basic:
+            continue
+        text = "\n".join(lines)
+        branches = set()
+        depth = 0
+        for n,line in enumerate(lines,1):
+            if re.match(r"^\s*#\s*if(?:n?def)?\b",line):
+                depth += 1
+            if depth:
+                branches.add(n)
+            if re.match(r"^\s*#\s*endif\b",line):
+                depth = max(0,depth-1)
+        for hit in re.finditer(r"(?m)^\s*(?:static\s+)?(void|int|char|long|unsigned|short)\s+(on_\w+)\s*\(([^(){};]*)\)\s*\{",text):
+            n = 1 + text.count("\n",0,hit.start(2))
+            name = hit[2]
+            level = "warning" if n in branches else "error"
+            if name not in names:
+                add(level, f, n, "%s: неизвестное или недоступное событие Tibbo C (%s)" % (name, platform or "TiOS"))
+                continue
+            if name in defs:
+                add(level,f,n,"%s: второй обработчик события, первый %s:%d" % (name,*defs[name]))
+            if n not in branches:
+                defs[name]=(f,n)
+            want = api["events"][name][names[name]]
+            args = [] if hit[3].strip() in ("","void") else hit[3].split(",")
+            required = want.split(",") if want else []
+            if hit[1]!="void" or len(args)!=len(required):
+                add(level,f,n,"%s: нужен void и аргументов %d, сигнатура TiOS (%s)"%(name,len(required),want))
+                continue
+            for arg,decl in zip(args,required):
+                typ = decl.split(" as ")[-1].removeprefix("enum ")
+                if typ in api["enums"] and not re.fullmatch(r"(?:enum\s+)?"+re.escape(typ)+r"\s+\w+",arg.strip()):
+                    add(level,f,n,"%s: проверьте тип аргумента, ожидается enum %s" % (name,typ))
 
 
 def basic_checks(src_files, exact, api, enabled_optional, platform, tpr, libs, add):
@@ -283,7 +337,7 @@ def basic_checks(src_files, exact, api, enabled_optional, platform, tpr, libs, a
         for f, lines in files:
             for line in lines:
                 pass
-        text_all = "\n".join(open(f, encoding="utf-8", errors="replace").read() for f, _ in files).lower()
+        text_all = "\n".join(Path(f).read_text(encoding="utf-8", errors="replace") for f, _ in files).lower()
         for lib, v in libs.items():
             if (v["header"].lower() in text_all) or ("\\%s.tbh" % lib in text_all and "%s\\" % lib in text_all):
                 included.add(lib)
@@ -296,7 +350,7 @@ def basic_checks(src_files, exact, api, enabled_optional, platform, tpr, libs, a
 
     # ---- an untouched tibbo_new.py skeleton: it compiles, lints clean and does nothing
     for f, lines in files:
-        raw = open(f, encoding="utf-8", errors="replace").read()
+        raw = Path(f).read_text(encoding="utf-8", errors="replace")
         if "'your code" not in raw and "'your initialization goes here" not in raw:
             continue
         own = [l for l in lines if re.search(r"^\s*(dim|if|select|for|while|do|const|exit)\b|[^=<>]=[^=]", l, re.I)]
@@ -360,14 +414,67 @@ def basic_checks(src_files, exact, api, enabled_optional, platform, tpr, libs, a
                         add("error", f, n, "%s(): в Tibbo BASIC такого нет - %s" % (fn, FOREIGN_CALLS[fn]))
 
 
-def lint(paths, platform=None):
-    data = json.load(open(DATA, encoding="utf-8"))
+def tls_declarations(root, platform, branch):
+    """Follow actual platform includes. Preserve uncertainty under unknown conditions."""
+    from pathlib import Path
+    root = Path(root).resolve()
+    seen, state, missing = set(), {}, []
+    def visit(path, uncertain=False):
+        path = path.resolve()
+        if root not in path.parents or path.suffix.lower() != ".tph":
+            raise ValueError("Недопустимый путь .tph")
+        if not path.exists() and path.parent.is_dir():
+            path = next((x for x in path.parent.iterdir() if x.name.lower()==path.name.lower()), path).resolve()
+        if root not in path.parents:
+            raise ValueError("Недопустимый путь .tph")
+        if (path, uncertain) in seen:
+            return
+        seen.add((path, uncertain))
+        if not path.is_file():
+            missing.append(path.name)
+            return
+        stack = []
+        for raw in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+            line = raw.split("'",1)[0].strip()
+            pp = re.match(r"#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)", line, re.I)
+            if pp:
+                op, cond = pp[1].lower(), pp[2].strip()
+                if op in ("if","ifdef","ifndef"):
+                    known = re.fullmatch(r"PLATFORM_ID\s*(?:=|<>)\s*\w+(?:\s+or\s+PLATFORM_ID\s*=\s*\w+)*",cond,re.I)
+                    stack.append(branch(cond) if known and op == "if" else None)
+                elif stack:
+                    if op == "endif":
+                        stack.pop()
+                    elif op == "else" and stack[-1] is not None:
+                        stack[-1] = not stack[-1]
+                    else:
+                        stack[-1] = None
+                continue
+            if False in stack:
+                continue
+            maybe = uncertain or None in stack
+            inc = re.match(r'include\s+"([^"]+\.tph)"',line,re.I)
+            if inc:
+                visit(path.parent / inc[1].replace("\\","/"), maybe)
+            m = re.search(r"\b(sock\.tls\w+|PL_SST_EST_TLS(?:_FAILED)?)\b",line,re.I)
+            if m:
+                name = m[1].lower()
+                if not maybe or name not in state:
+                    state[name] = None if maybe else True
+    visit(root / platform / (platform + ".tph"))
+    if missing:
+        raise ValueError("Неполный набор .tph: " + ", ".join(sorted(set(missing))))
+    return state
+
+
+def lint(paths, platform=None, platforms=None):
+    data = json.loads(Path(DATA).read_text(encoding="utf-8"))
     try:
-        api = json.load(open(os.path.join(os.path.dirname(DATA), "platform_api.json"), encoding="utf-8"))
+        api = json.loads(Path(os.path.join(os.path.dirname(DATA), "platform_api.json")).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         api = None
     try:
-        libs = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(DATA), "libraries.json"), encoding="utf-8"))["libraries"].items()}
+        libs = {k: v for k, v in json.loads(Path(os.path.join(os.path.dirname(DATA), "libraries.json")).read_text(encoding="utf-8"))["libraries"].items()}
     except (OSError, ValueError):
         libs = None
     tpr = find_tpr(paths)
@@ -444,6 +551,9 @@ def lint(paths, platform=None):
         if item not in findings:
             findings.append(item)
 
+    if platforms and not platform:
+        raise ValueError("--platforms требует .tpr или --platform")
+    actual = tls_declarations(platforms, platform, branch_for_platform) if platforms else None
     raw_keep = {}
     for f in all_files:
         if f.lower().endswith(BASIC_EXT):
@@ -461,6 +571,8 @@ def lint(paths, platform=None):
         for f, lines, is_basic in src:
             for n, line in enumerate(lines, 1):
                 for m in newer_re.finditer(line):
+                    if actual is not None and re.sub(r"\s+", "", m[1].lower()) in ("sock.tlsinitfromarray", "pl_sst_est_tls_failed"):
+                        continue
                     add("warning", f, n, "%s есть только в новых файлах платформ Tibbo: компилятор Tibbo по умолчанию, облачный "
                         "компилятор и TIDE со старыми платформами ответят «undeclared identifier» / «is not member». Обойдись без него "
                         "или собери с новыми платформами: tibbo_build.py --setup-node --yes --latest-platforms" % m.group(1))
@@ -472,7 +584,7 @@ def lint(paths, platform=None):
             if pp and plat is not None:
                 kw, cond = pp.group(1).lower(), pp.group(2)
                 if kw in ("if", "ifdef", "ifndef"):
-                    act = branch_for_platform(cond) if kw == "if" else None
+                    act = branch_for_platform(cond if is_basic else cond.replace("==","=").replace("!=","<>")) if kw == "if" else None
                     stack.append([act, bool(act)])
                 elif kw == "elif" and stack:
                     act = branch_for_platform(cond)
@@ -486,10 +598,20 @@ def lint(paths, platform=None):
                 continue
             other_platform = any(s[0] is False for s in stack)
             maybe_off = any(s[0] is None for s in stack)   # inside #if we cannot evaluate: the branch may be off
+            if actual is not None and not other_platform:
+                for hit in re.finditer(r"\b(sock\s*\.\s*tlsinitfromarray|sock\s*\.\s*tlshandshake|sock\s*\.\s*tlsinit|PL_SST_EST_TLS(?:_FAILED)?)\b", line, re.I):
+                    key = re.sub(r"\s+", "", hit[1].lower())
+                    enabled = actual.get(key, False)
+                    if enabled is not True:
+                        note = "условие в .tph не определено" if enabled is None else "нет в выбранных .tph"
+                        add("warning" if maybe_off or enabled is None else "error", f, n, f"{hit[1]}: {note} ({platform})")
             for m in obj_re.finditer(line):
                 o, mem = m.group(1).lower(), m.group(2).lower()
                 name = "%s.%s" % (o, mem)
-                if exact is not None and is_basic:
+                if actual is not None and name in ("sock.tlsinitfromarray", "sock.tlsinit", "sock.tlshandshake"):
+                    if actual.get(name) is not True or (exact is not None and mem not in (exact_members(o) or {})):
+                        continue
+                if exact is not None:
                     if other_platform or mem in internal.get(o, ()):
                         continue
                     lvl = "warning" if maybe_off else "error"
@@ -516,9 +638,11 @@ def lint(paths, platform=None):
                         continue
                     kind = mm[mem]
                     rest = raw_keep[f][n - 1][m.end():] if f in raw_keep and n - 1 < len(raw_keep[f]) else ""
+                    if not is_basic:
+                        rest = line[m.end():]
                     before = line[:m.start()]
                     if kind.startswith("p") and "w" not in kind.split(":")[0] and re.match(r"\s*=(?!=)", rest) and \
-                            re.match(r"^\s*(?:(?:if\b.*\bthen|else)\s+)?$", before, re.I):
+                            (re.match(r"^\s*(?:(?:if\b.*\bthen|else)\s+)?$", before, re.I) or not is_basic):
                         add("error", f, n, "%s только для чтения: присвоить нельзя (состояние меняют методами, например sock.connect / sock.close)" % name)
                     if kind.startswith("m") and rest.lstrip().startswith("("):
                         got = split_args(rest.lstrip()[1:])
@@ -554,26 +678,30 @@ def lint(paths, platform=None):
         add("warning", f, 0, "файла нет в .tpr - в сборку он не попадёт (добавь секцию [fileN] или удали файл)")
     if skipped_cond:
         add("warning", tpr["path"], 0, "не проверено файлов с условием включения (condition= в .tpr): %d" % len(skipped_cond))
+    c_events(src, api, exact, enabled_optional, platform, add)
     basic_checks(all_files, exact, api, enabled_optional, platform, tpr, libs, add)
     if tpr:   # the project file itself (same checks as tibbo_build.py runs before a build)
         try:
             sys.path.insert(0, HERE)
             import tibbo_build
-            from pathlib import Path
             for m in tibbo_build.preflight(Path(tpr["path"])):
                 add("error", tpr["path"], 0, m["message"])
-        except Exception:
-            pass
+        except (OSError, ValueError, ImportError) as exc:
+            add("warning",tpr["path"],0,"Не выполнена проверка .tpr: "+str(exc))
     findings.sort(key=lambda x: (x["file"], x["line"]))
     return findings, len(src)
 
 
 def main(argv):
-    args, platform, as_json = [], None, False
+    args, platform, as_json, platforms = [], None, False, None
     it = iter(argv)
     for a in it:
         if a == "--platform":
             platform = next(it, None)
+        elif a == "--platforms":
+            platforms = next(it, None)
+            if not platforms:
+                return 2
         elif a == "--json":
             as_json = True
         elif a in ("-h", "--help"):
@@ -585,7 +713,10 @@ def main(argv):
         print(__doc__)
         return 2
     try:
-        findings, nfiles = lint(args, platform)
+        findings, nfiles = lint(args, platform, platforms)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     except FileNotFoundError as e:
         print("нет такого файла или папки: %s" % e, file=sys.stderr)
         return 2

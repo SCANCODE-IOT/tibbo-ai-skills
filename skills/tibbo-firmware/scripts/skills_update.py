@@ -70,13 +70,14 @@ def version_of(skill_dir):
         text = (Path(skill_dir) / "SKILL.md").read_text(encoding="utf-8")
     except OSError:
         return None
-    m = re.search(r'^\s*version:\s*"?([0-9][0-9.]*)"?', text, re.M)
+    m = re.search(r'^\s*version:\s*"?([0-9][0-9.]*(?:-rc\.\d+)?)"?', text, re.M)
     return m.group(1) if m else "1.x"
 
 
 def vtuple(v):
     try:
-        return tuple(int(x) for x in v.split("."))
+        base, _, rc = v.partition("-rc.")
+        return tuple(int(x) for x in base.split(".")) + ((0, int(rc)) if rc else (1, 0))
     except Exception:
         return (0,)
 
