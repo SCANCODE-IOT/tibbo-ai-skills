@@ -30,7 +30,7 @@ GROUPS = [
       (AB, "references/mqtt.md"), (AB, "references/api.md"), (AB, "references/recipes.md"),
       (AB, "references/zephyr.md"), (AB, "references/tibbo-products.md"), (AB, "references/snmp.md"),
       (AB, "references/instruction-template.md"),
-      (AB, "references/zephyr-local.md"), (AB, "references/renode-g2.md"), (AB, "references/tls-diagnostics.md")]),
+      (AB, "references/zephyr-local.md"), (AB, "references/renode-g2.md"), (AB, "references/ram-load.md"), (AB, "references/tls-diagnostics.md")]),
     ("03-appblocks-blocks.md", "AppBlocks: all blocks, features, Tibbit fields, real usage",
      [(AB, "references/blocks.md"), (AB, "references/features.md"), (AB, "references/catalog.md"),
       (AB, "references/catalog-examples.md"), (AB, "references/examples-index.md")]),
@@ -39,7 +39,7 @@ GROUPS = [
     ("06-libraries-and-projects.md", "Tibbo libraries, project format, event hooks, TIDE build and compiler errors, GitHub map, AggreGate",
      [(FW, "references/libraries.md"), (FW, "references/project-and-libs.md"), (FW, "references/tide.md"),
       (FW, "references/github-map.md"), (FW, "references/aggregate.md"),
-      (FW, "references/tide-basic-c.md"), (FW, "references/tls-diagnostics.md"), (FW, "references/tls-compatibility.md"), (FW, "references/zephyr-local.md"), (FW, "references/renode-g2.md")]),
+      (FW, "references/tide-basic-c.md"), (FW, "references/tls-diagnostics.md"), (FW, "references/tls-compatibility.md"), (FW, "references/zephyr-local.md"), (FW, "references/renode-g2.md"), (FW, "references/ram-load.md")]),
     ("07-docs-map.md", "Where to read more: docs.tibbo.com and tibbo.ru/kb", [(FW, "references/docs-map.md")]),
 ]
 MAX_PROMPT, MAX_FILES, MAX_KB = 8000, 10, 350

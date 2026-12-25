@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """AppBlocks project (exported JSON) tool.
 
+  python3 ab_tool.py ram export [--project project.json] [--expect fingerprint]
+  python3 ab_tool.py g2 project.json ram compare before after
   python3 ab_tool.py zephyr project.json [--source export] [--https] [--build-log build.log]
   python3 ab_tool.py g2 project.json build export --out build-folder [--execute]
   python3 ab_tool.py g2 project.json run app.bin --model model-dir --out run-folder
@@ -1144,6 +1146,9 @@ def main():
     if not a:
         print(__doc__); sys.exit(2)
     cmd = a[0]
+    if cmd == "ram":
+        import ab_ram
+        sys.exit(ab_ram.main(a[1:]))
     if cmd == "g2":
         import ab_zephyr
         sys.exit(ab_zephyr.g2(a[1:], load))

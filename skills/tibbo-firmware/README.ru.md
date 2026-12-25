@@ -218,6 +218,10 @@ sh tests/run.sh
 сборка с заменителями TIDE, компилятора на Node.js и устройства. Если компилятор Tibbo установлен
 (`TIBBO_BASIC_HOME`), набор дополнительно собирает созданные проекты и 18 рецептов на Tibbo BASIC.
 
+## 2.9.0
+
+Команда `tibbo_ram.py compare` сверяет ELF, MAP, BIN и конфигурацию Zephyr. `load` проверяет баланс журнала, `load --strict` требует периодических замеров и контрольных проверок Renode. [Память и нагрузка](references/ram-load.md)
+
 ## 2.8.0
 
 Локальная сборка west, проверка образа и изолированная эмуляция Renode G2. [Renode G2](references/renode-g2.md)

@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.9.0] - Unreleased
+
+### Added
+
+- Compare local Zephyr ARM ELF, linker maps, binary hashes and configuration keys with `tibbo_ram.py`.
+- Separate journal saturation, queue drops and acknowledged deletions. An optional strict Renode report requires timed samples, reboot CRC and diagnostic network controls.
+- Review a G2 access-control export with `ab_tool.py ram`. Check known SYNC producers, field widths, ACK handling, NETCP and a repeatable export fingerprint.
+- Cross-check the board in AppBlocks JSON against the firmware analysis. Both skills and the chat pack include the RAM and load guides.
+
+### Что нового в 2.9.0
+
+В `appblocks` можно проверить известные шаблоны экспорта СКУД и обнаружить изменения после повторной генерации. В `tibbo-firmware` можно сравнить статическую память двух сборок и сверить отчёт о нагрузке. Общая команда G2 сопоставляет плату из JSON с результатом проверки.
+
+В практикуме для TPP3W(G2) удалось освободить 4 428 Б RAM. За 30 минут автономной нагрузки в Renode зарегистрированы и проверены после перезапуска 1 200 событий. При отдельной нагрузке с HTTPS журнал не вместил 107 из 360 сигналов. Работа физического устройства требует отдельной проверки.
+
+[Подробный патчноут / Full notes](https://github.com/SCANCODE-IOT/tibbo-ai-skills/blob/v2.9.0/docs/2.9.0.md) · [Практикум / Offline exercise](https://github.com/SCANCODE-IOT/tibbo-recipes/tree/e7d2eb90dfd9fe25ef548c8253a70ab6a3d74c28/examples/zephyr-access-ram)
+
 ## [2.8.0] - 2026-12-25
 
 ### TIDE, TLS diagnostics and local Zephyr development

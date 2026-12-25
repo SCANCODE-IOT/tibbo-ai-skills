@@ -195,8 +195,8 @@ def inspect(project, *, source=None, segment=None, page=None, reserve=0, https=F
 
 def g2(args,load):
     """Use the firmware launcher with the board fixed by the project."""
-    if len(args)<2 or args[1] not in ("build","inspect","run"):
-        print("g2 project.json {build|inspect|run} ...",file=sys.stderr)
+    if len(args)<2 or args[1] not in ("build","inspect","run","ram"):
+        print("g2 project.json {build|inspect|run|ram} ...",file=sys.stderr)
         return 2
     try:
         project=load(args[0])
@@ -204,6 +204,9 @@ def g2(args,load):
         if board not in ("tpp2g2","tpp3g2"):
             raise ValueError("Expected Zephyr TPP2W(G2) or TPP3W(G2)")
         sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"tibbo-firmware"/"scripts"))
+        if args[1] == "ram":
+            import tibbo_ram
+            return tibbo_ram.main(args[2:], board=board)
         import tibbo_g2
         tail=args[1:]
         if tail[0]=="build":
