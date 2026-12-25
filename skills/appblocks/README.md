@@ -130,3 +130,13 @@ sh tests/run.sh
 
 `check`, `summary`, `flow` and `tps` on every example, ID uniqueness, regressions for dashboard references and the
 update interval, and the bridge to `tps_check.py` when `tibbo-firmware` sits next to this folder.
+
+## 2.8.0
+
+Check NETCP startup defaults and select the G2 target for local builds and emulation. [Renode G2](references/renode-g2.md)
+
+Offline Zephyr JSON, FSDB sizing and comparison with exported C/C++. [Zephyr](references/zephyr-local.md)
+
+[Offline TLS and SNI checks](references/tls-diagnostics.md). Install the two skills side by side. From the skill directory run `python -m unittest discover -s tests -p test_tls.py`.
+
+[TIDE · Tibbo BASIC / C](../tibbo-firmware/references/tide-basic-c.md)

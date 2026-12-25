@@ -3,7 +3,7 @@
 
 Output: dist/chat-pack/ and dist/tibbo-chat-pack.zip
   PROMPT.md                         - instructions (fits the 8000-character limit of a custom GPT)
-  01-...07-*.md                     - knowledge files grouped by topic from both skills
+  01-...08-*.md                     - knowledge files grouped by topic from both skills
   tibbo-tools.zip                   - both skills with their scripts, for chats that can run Python
   README.md                         - how to use the pack (for people; not uploaded to the chat)
 Limits checked on every build: PROMPT <= 8000 characters, <= 10 files to upload (Gemini Gem limit),
@@ -29,7 +29,8 @@ GROUPS = [
      [(AB, "SKILL.md"), (AB, "references/editor.md"), (AB, "references/format.md"), (AB, "references/generated-code.md"),
       (AB, "references/mqtt.md"), (AB, "references/api.md"), (AB, "references/recipes.md"),
       (AB, "references/zephyr.md"), (AB, "references/tibbo-products.md"), (AB, "references/snmp.md"),
-      (AB, "references/instruction-template.md")]),
+      (AB, "references/instruction-template.md"),
+      (AB, "references/zephyr-local.md"), (AB, "references/renode-g2.md"), (AB, "references/tls-diagnostics.md")]),
     ("03-appblocks-blocks.md", "AppBlocks: all blocks, features, Tibbit fields, real usage",
      [(AB, "references/blocks.md"), (AB, "references/features.md"), (AB, "references/catalog.md"),
       (AB, "references/catalog-examples.md"), (AB, "references/examples-index.md")]),
@@ -37,7 +38,8 @@ GROUPS = [
     ("05-platforms.md", "Tibbo platforms: objects, memory, PL_IO_NUM_*, PLATFORM_ID", [(FW, "references/platforms.md")]),
     ("06-libraries-and-projects.md", "Tibbo libraries, project format, event hooks, TIDE build and compiler errors, GitHub map, AggreGate",
      [(FW, "references/libraries.md"), (FW, "references/project-and-libs.md"), (FW, "references/tide.md"),
-      (FW, "references/github-map.md"), (FW, "references/aggregate.md")]),
+      (FW, "references/github-map.md"), (FW, "references/aggregate.md"),
+      (FW, "references/tide-basic-c.md"), (FW, "references/tls-diagnostics.md"), (FW, "references/tls-compatibility.md"), (FW, "references/zephyr-local.md"), (FW, "references/renode-g2.md")]),
     ("07-docs-map.md", "Where to read more: docs.tibbo.com and tibbo.ru/kb", [(FW, "references/docs-map.md")]),
 ]
 MAX_PROMPT, MAX_FILES, MAX_KB = 8000, 10, 350
@@ -71,7 +73,7 @@ def build():
     # 08: recipes with their full code (a chat cannot open the recipes/ folder) and the Linux board notes
     rdir = os.path.join(FW, "recipes")
     chunks = ["# Tibbo firmware recipes (compiled by Tibbo's compiler) and the Linux board LTPP3(G2)\n\nTibbo Skills %s by Scancode - "
-              "knowledge file for chats. Start a program from the closest recipe; each one is a complete TIDE project.\n" % ver]
+              "knowledge file for chats. Start a program from the closest recipe; see the recipe README for lab settings. Recipe 28 requires your local AppBlocks TiOS libraries.\n" % ver]
     for rel in ("references/recipes.md", "references/linux.md"):
         chunks.append("\n\n<!-- ===== tibbo-firmware/%s ===== -->\n\n# [tibbo-firmware/%s]\n\n%s\n" % (
             rel, rel, open(os.path.join(FW, rel), encoding="utf-8").read().strip()))
@@ -80,7 +82,7 @@ def build():
         if not os.path.isdir(d):
             continue
         chunks.append("\n\n<!-- ===== recipe %s ===== -->\n\n# [tibbo-firmware/recipes/%s]\n" % (name, name))
-        for fn in ("app.tpr", "global.tbh", "main.tbs", "device.tbs", "main.tc", "global.th", "index.html", "settings.txt"):
+        for fn in ("README.md", "app.tpr", "global.tbh", "main.tbs", "device.tbs", "main.tc", "global.th", "index.html", "settings.txt"):
             fp = os.path.join(d, fn)
             if os.path.isfile(fp):
                 body = open(fp, encoding="utf-8", newline="").read().replace("\r\n", "\n").strip()
@@ -90,7 +92,7 @@ def build():
     with zipfile.ZipFile(os.path.join(OUT, "tibbo-tools.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for skill in ("tibbo-firmware", "appblocks"):
             for dirpath, dirs, files in os.walk(os.path.join(SK, skill)):
-                dirs[:] = [d for d in dirs if d not in ("__pycache__", "tmp", "tests")]
+                dirs[:] = [d for d in dirs if d not in ("__pycache__", "tmp")]
                 for fn in sorted(files):
                     if fn.endswith((".pyc", ".tpc", ".pdb")) or fn == ".DS_Store":
                         continue

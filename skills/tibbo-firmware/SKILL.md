@@ -1,18 +1,35 @@
 ---
 name: tibbo-firmware
-description: Use when writing, reviewing, debugging or explaining firmware for Tibbo controllers and modules (Tibbo BASIC/C, TiOS, creating a new TIDE project, compiling with Tibbo's compiler, compiler errors, uploading to a device, TPS/TPP boards, Tibbits, DS/EM/WM/WS devices, Tibbo libraries), when choosing Tibbits for a task, laying them out in TPS sockets or checking TPS power supply and power budget, and for the Tibbo Linux board LTPP3(G2).
+description: Use when working with Renode emulation, local west builds on Tibbo G2, Zephyr C/C++ exports, Kconfig, memory, FSDB and LittleFS, or when writing, reviewing, debugging or explaining firmware for Tibbo controllers and modules (Tibbo BASIC/C, TiOS, creating a new TIDE project, compiling with Tibbo's compiler, compiler errors, uploading to a device, TPS/TPP boards, Tibbits, DS/EM/WM/WS devices, Tibbo libraries), when choosing Tibbits for a task, laying them out in TPS sockets or checking TPS power supply and power budget, and for the Tibbo Linux board LTPP3(G2).
 license: MIT (Tibbo reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Scripts need Python 3.9+ (standard library only). Network is optional.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.7.0"
+  version: "2.8.0"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
 # Прошивки и конфигурации контроллеров Tibbo: написание, подбор Tibbit, проверка
 
-Скилл для приложений TiOS на Tibbo BASIC (основной язык) и Tibbo C. Всё, что можно, здесь проверяется инструментом, а
+Навык для TiOS на Tibbo BASIC/C и для анализа проектов Zephyr на C/C++. Всё, что можно, здесь проверяется инструментом, а
 не памятью модели: имена API - по данным компилятора Tibbo, код - компилятором Tibbo, железо - по данным docs.tibbo.com.
+
+## Renode и локальная сборка Zephyr
+
+Для TPP2W(G2) и TPP3W(G2) используйте [локальную сборку и Renode](references/renode-g2.md). Команда `tibbo_g2.py build` формирует план. Флаг --execute запускает доверенную сборку. Для проверки raw BIN используйте inspect, для автономной эмуляции run. В tests/renode есть собственный контрольный образ и виртуальный узел. Отделяйте сетевые пакеты гостя от проверки TLS на ПК.
+
+## Zephyr и выгрузки AppBlocks
+
+Для исходников C/C++, west, Mbed TLS, FSDB, LittleFS и анализа памяти читайте [локальную методику Zephyr](references/zephyr-local.md). Начните с `tibbo_zephyr.py doctor` и `tibbo_zephyr.py audit export`. Для повторной генерации сохраняйте manifest, для журнала испытаний 3 × 5000 используйте fsdb. JSON проверяет соседний appblocks. Различайте анализ, сборку, тест на ПК, симулятор и плату. Не используйте TIDE для C/C++ Zephyr.
+
+## Новый проект и диагностика TIDE
+
+Для генерации, диагностики и ревью сначала откройте [TIDE, BASIC и C](references/tide-basic-c.md). Выбирайте `--language basic` или `--language c`, события через `--events`, бинарные ресурсы через повторяемый `--resource`. C без библиотек создаёт main.tc и global.th. С --libs получаем смешанный проект с обработчиками на C и библиотеками на BASIC. Для диагностики TIDE используйте `--doctor --offline`, для сборки `--local`. Проверяйте отдельно compiled, ok и предупреждения. При наличии бинарных ресурсов применяйте `--verify-resources`. Для учебных заглушек 16 и 23 ожидайте отказ проверки до замены DER.
+
+## TLS, SNI и автономная проверка
+
+При ошибках HTTPS, CA, TLS и SNI сначала читайте [методику](references/tls-diagnostics.md). Для TIDE используйте `tibbo_build.py --doctor --offline` с путём проекта и `tibbo_lint.py <проект> --platforms <Platforms>`. Для локальной диагностики доступны `--local --jobs 1 --verbose --memory`. Команды `scripts/tibbo_tls.py hello` и `cert` читают локальные файлы. Приёмник `scripts/tibbo_tls_receiver.py` запускайте только на разрешённом стенде или loopback.
+Отмечайте отдельно результаты анализа кода, генерации, сборки, стенда, сетевой записи, HTTP и нагрузки. Сверяйте модель, заголовки и фактическую ОС. Аргумент имени у вызова TLS не доказывает наличие SNI. Полный ClientHello без server_name на TPP2W(G2) с TiOS 4.02.02 не доказывает то же для TPP3(G2). Не отправляйте проекты на сервер без согласия. [Дополнительные данные](references/tls-compatibility.md).
 
 ## Порядок работы (главное; если мало места в контексте - держись хотя бы этого)
 
@@ -22,7 +39,7 @@ metadata:
    конфигурацию не выдавай; числа питания бери из вывода скрипта (§0.1).
 3. **Новый проект не пиши с нуля.** Возьми ближайший рецепт из `recipes/` (`references/recipes.md`) или создай каркас:
    `python3 scripts/tibbo_new.py <папка> --platform "<плата>" --libs dhcp,settings,...` - он сам ставит библиотеки с
-   зависимостями, вызовы `*_proc_*` в обработчики и все `callback_*`. Свой код - в `main.tbs`.
+   зависимостями, вызовы `*_proc_*` в обработчики и все `callback_*`. Прикладной код пишите в main.tbs или main.tc.
 4. **Не выдумывай имена.** Объект, свойство, метод, событие, константу `PL_*`, процедуру библиотеки бери из `references/`.
    Нет в справочниках - пиши `' TODO: проверить <имя>` и скажи об этом.
 5. **Проверь код:** `python3 scripts/tibbo_lint.py <папка проекта>` (платформу берёт из `.tpr`; для отдельных файлов -
@@ -50,7 +67,7 @@ metadata:
 
 | Скрипт | Что делает |
 |---|---|
-| `scripts/tibbo_new.py` | **Новый проект, который собирается с первого раза:** плата + библиотеки → `.tpr` (`location = commonlib`, `src_lib_ver`, `defines=` для выключенных объектов), `global.tbh`, `main.tbs` с обработчиками и вызовами библиотек, `device.tbs` со всеми `callback_*`. Проверен компилятором на 28 платформах. `--list` - библиотеки. |
+| `scripts/tibbo_new.py` | Каркасы BASIC, C и смешанных проектов, события и ресурсы. Доступные библиотеки показывает --list. В матрице локальной сборки проверено 27 моделей и 13 библиотек. |
 | `scripts/tibbo_lint.py` | **Проверка кода до компилятора** по точному API платформы: чужие и выдуманные свойства, методы, константы, события (выдуманное событие компилятор не заметит!), запись в read-only, число аргументов, пропущенный `callback_*` библиотеки, привычки других языков (`elseif`, `return`, `print`, `!=`, `+=`, `&`), ошибки в самом `.tpr`. |
 | `scripts/tibbo_build.py` | **Сборка компилятором Tibbo.** Проверка кода - компилятором Tibbo на Node.js (любая ОС, Tibbo BASIC; ставится раз: `--setup-node --yes`), прошивка для устройства (`--release`, `--out`) - TIDE пользователя, если он есть, запасной путь - облачный компилятор Tibbo. Ошибки с файлом, строкой и «что делать»; `--json`; `--doctor [<проект>]` - что доступно здесь и что сделать пользователю; `--upload` - загрузка в устройство. |
 | `scripts/tibbo_device.py` | **Устройства Tibbo в сети без TIDE, на любой ОС** (tide-proxy Tibbo, экспериментально): `list`, `buzz`, `state`, `upload app.tpc --yes [--run]`, `run`/`stop`/`reboot --yes`. TiOS без `--allow-tios` не трогает. |
@@ -64,7 +81,7 @@ metadata:
 
 | Файл | Когда открывать |
 |---|---|
-| `references/recipes.md` + `recipes/` | **Начало любой программы:** 23 готовых проекта (21 - Modbus RTU мастер и 22 - страница настроек для объекта, 23 - смена сертификата TLS без перепрошивки), собранных компилятором (TCP-сервер и клиент, DHCP, Wi-Fi, RS232-TCP, Modbus RTU, MQTT, веб-сервер, настройки, реле и входы, SNTP, журнал на флеше, кнопка и светодиоды, Modbus TCP slave, HTTP-клиент, HTTPS по TLS, Bluetooth, дисплей с кнопками, два примера на Tibbo C), приёмы и проверенные факты языка. |
+| `references/recipes.md` + `recipes/` | **Начало любой программы:** 30 проектов (21 - Modbus RTU мастер и 22 - страница настроек для объекта, 23 - смена сертификата TLS без перепрошивки), собранных компилятором (TCP-сервер и клиент, DHCP, Wi-Fi, RS232-TCP, Modbus RTU, MQTT, веб-сервер, настройки, реле и входы, SNTP, журнал на флеше, кнопка и светодиоды, Modbus TCP slave, HTTP-клиент, HTTPS по TLS, Bluetooth, дисплей с кнопками, пять примеров на Tibbo C, диагностика SNI и буферов), приёмы и проверенные факты языка. |
 | `references/tios-api.md` | Любое свойство, метод, событие, enum или константа объектов TiOS (`sys`, `io`, `sock`, `ser`, `net`, `wln`, `fd`, `stor`, `rtc`, `ssi`, `i2c`, `bt`, `tls`, `adc`, `pwm`, `kp`, `lcd` ...), syscalls, порядок работы с объектами. |
 | `references/platforms.md` | Платформа: память, версия TiOS, точные `PL_IO_NUM_*`, линии слотов, какие объекты включаются строкой `defines=`. Точное API по платформам - в `data/platform_api.json` (его читает линтер). |
 | `references/libraries.md` | Библиотеки Tibbo (sock, dhcp, wln, dns, sntp, mqtt, settings, tables, modbus, http, драйверы Tibbit ...): API, `callback_*`, defines, зависимости. |
@@ -89,8 +106,7 @@ metadata:
 appblocks), иначе они пропадут при следующей генерации.
 
 **Zephyr.** Zephyr (открытая RTOS) уже работает на платах Tibbo, и Tibbo активно его продвигает; TiOS и Tibbo BASIC
-полностью поддерживаются. Zephyr на Tibbo - только через AppBlocks (Tibbo BASIC под Zephyr не компилируется, Tibbo C в
-новом компиляторе не планируется). Спрашивают о Zephyr, приоритетах задач, будущем TPS или выбирают среду для нового
+полностью поддерживаются. AppBlocks генерирует Zephyr C/C++. Компилятор TIDE обслуживает Tibbo BASIC/C для TiOS. Спрашивают о Zephyr, приоритетах задач, будущем TPS или выбирают среду для нового
 проекта - отвечай по `../appblocks/references/zephyr.md` (что даёт, как загрузить в TPS и вернуться на TiOS, что
 говорить пользователю). **Новый проект на TPS:** для большинства новых проектов Tibbo советует AppBlocks на Zephyr
 (страница appblocks.io/compare/tios-vs-zephyr). Остаться на TiOS и Tibbo BASIC стоит, если: проект уже работает на TiOS;
@@ -250,7 +266,7 @@ IoT Central или функция 1-Wire/Single-Wire Sensors; устройств
 **Сеть**
 - [ ] Обрабатываются link-down (`on_net_link_change`), смена или потеря IP (DHCP-колбэки), закрытие сокета (`on_sock_event`, `PL_SSTS_CLOSED`) и переподключение.
 - [ ] Перед `setdata` проверяется `sock.txfree`; входящие данные разбираются с учётом фрагментации; есть таймаут на недособранное сообщение.
-- [ ] `inconmode`/`localportlist`/`protocol`/`targetinterface` соответствуют задаче; для TLS хватает буферов и обработаны `PL_SST_EST_TLS` и `PL_SST_EST_TLS_FAILED`.
+- [ ] `inconmode`/`localportlist`/`protocol`/`targetinterface` соответствуют задаче; для TLS хватает буферов и обработаны `PL_SST_EST_TLS`, закрытие и тайм-аут. Обрабатывайте `PL_SST_EST_TLS_FAILED`, если константа есть в выбранных .tph для этой платы.
 
 **Библиотеки**
 - [ ] `#define` стоят до `include`; все `callback_*` реализованы; все `*_proc_*` проброшены из нужных событий.
@@ -299,7 +315,7 @@ IoT Central или функция 1-Wire/Single-Wire Sensors; устройств
   гальваническая развязка входов, до 2,5 Мбит/с, аппаратные метки времени с точностью до микросекунд, 9-битные кадры,
   питание от USB; DB9 для RS232 и клеммы для TTL/RS485. Работает с программой IO Ninja (ioninja.com). Цена и
   лицензия на странице не указаны, покупка через сайт IO Ninja (в СНГ - через дистрибьютора).
-- **TLS не устанавливается.** Мало буферов, неверный CA (нужен DER в ресурсах), имя хоста не совпадает с сертификатом, платформа без `tls`.
+- **TLS не устанавливается.** Локализуйте отказ по `references/tls-diagnostics.md`. Проверьте буферы, CA, имя, время, TLS API и передачу SNI.
 
 ## 7. Визуализация результата
 

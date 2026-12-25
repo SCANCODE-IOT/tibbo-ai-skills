@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.." || exit 2
 # python3 on Linux/macOS, python on Windows (Git Bash); override with PY=...
 if [ -z "$PY" ]; then if python3 -c "" >/dev/null 2>&1; then PY=python3; else PY=python; fi; fi
 fail=0; T=$(mktemp -d)
+"$PY" -m unittest discover -s tests -p 'test_*.py' || fail=1
 for f in examples/*.json; do
   "$PY" scripts/ab_tool.py check "$f" >/dev/null || { echo "FAIL check $f"; fail=1; }
   "$PY" scripts/ab_tool.py summary "$f" | grep -q "Плата:" || { echo "FAIL summary $f"; fail=1; }

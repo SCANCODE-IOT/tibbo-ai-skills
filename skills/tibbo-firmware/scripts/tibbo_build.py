@@ -15,10 +15,10 @@ Three ways, chosen automatically:
 
 Usage:
   python3 scripts/tibbo_build.py <project folder or .tpr> [--local | --cloud] [--release | --debug]
-                                 [--out app.tpc] [--firmware] [--json] [--cloud-ok]   (or --node)
+                                 [--jobs N] [--verify-resources] [--memory] [--verbose] [--out app.tpc] [--firmware] [--json] [--cloud-ok]   (or --node)
   python3 scripts/tibbo_build.py --setup-node [--yes] [--latest-platforms]   # download and build Tibbo's Node.js
                                  # compiler (asks first); --latest-platforms: newest platform files (TiOS) from GitHub
-  python3 scripts/tibbo_build.py --doctor [<project>] [--json]   # what is available here, what the USER must do
+  python3 scripts/tibbo_build.py --doctor [<project>] [--offline] [--json]   # what is available here, what the USER must do
                                                      # and, with a project, TIDE advice for THIS project
                                                      # (relay "Что сделать пользователю" to the user as is)
   python3 scripts/tibbo_build.py --upload app.tpc --target <MAC or COM port> [--serial] --yes
@@ -30,6 +30,7 @@ Exit codes: 0 - built, 1 - compiler errors, 2 - bad input, 3 - no way to build h
 Python 3.9+, standard library only.
 """
 import json
+import hashlib
 import os
 import re
 import shutil
@@ -244,12 +245,63 @@ HINTS = [
 ]
 
 
-def hint_for(message):
+def hint_for(message, filename=""):
+    if (message or "").startswith("Ресурс .tpc:"):
+        return "Проверьте type=binary и байты ресурса. Для .der проверьте X.509, а при выгрузке AppBlocks преобразуйте Buffer в байты."
+    if re.search(r"function takes \d+ argument",message or "",re.I):
+        return "Сопоставьте число аргументов с объявлением из .th, .tbh или .tph. Проверьте проект через tibbo_lint.py."
+    if re.search(r"PL_SST_EST_TLS_FAILED|tlsinitfromarray",message or "",re.I):
+        return "Проверьте выбранные .tph через tibbo_lint.py --platforms и конкретную модель. Для переносимого HTTPS см. рецепты 26 и 27."
+    if filename.lower().endswith((".tc",".th")):
+        if re.search(r"'(word|byte|dword|integer)'[: ]+undeclared identifier",message,re.I):
+            return "Для Tibbo C укажите тип C подходящей разрядности или enum. Имена типов BASIC здесь недоступны."
+        if "invalid operator for this type" in message.lower():
+            return "Проверьте типы обоих операндов. Для сравнения двух строковых литералов или макросов сначала присвойте значение переменной string."
+        if "undeclared identifier" in message.lower():
+            return "Проверьте регистр и объявление в .th, доступность API по .tph. Для объявлений BASIC используйте #includeb."
+    if "internal tmake error" in (message or "").lower():
+        return "Проверьте абсолютные пути .tpr, -p и -b и журналы попыток. Для воспроизведения укажите --local --jobs 1 --verbose."
+
     for pat, text in HINTS:
         m = re.search(pat, message or "", re.I)
         if m:
             return text.format(*[g or "" for g in m.groups()])
     return None
+
+
+def project_language(entries):
+    basic = any(e.get("type","").lower()=="basic" or e.get("path","").lower().endswith(".tbs") for e in entries)
+    return ("mixed" if basic else "c") if has_c_sources(entries) else "basic"
+
+
+def resource_report(tpr, entries, image):
+    """Check byte identity for unconditional local binary resources, including type=text DER."""
+    from tibbo_tls import certificate
+    root = tpr.resolve().parent
+    records = []
+    for e in entries:
+        name = e.get("path","")
+        der = name.lower().endswith(".der")
+        if (not der and e.get("type","").lower() != "binary") or e.get("location","project").lower() not in ("","project"):
+            continue
+        row = {"path": name}
+        records.append(row)
+        if e.get("condition","").strip():
+            row["status"] = "conditional"
+            continue
+        try:
+            path = (root/name.replace("\\","/")).resolve()
+            if root not in path.parents:
+                raise ValueError("outside project")
+            data = path.read_bytes()
+            row.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+                       embedded=bool(data) and data in image)
+            if der:
+                row.update(certificate(data,image))
+            row["status"] = "ok" if row["embedded"] else "not_found"
+        except (ValueError,OSError) as exc:
+            row.update(status="invalid", error=str(exc))
+    return records
 
 
 def preflight(tpr):
@@ -264,6 +316,10 @@ def preflight(tpr):
         path = (e.get("path") or "").strip()
         if not path:
             continue
+        if e.get("location","project").lower() in ("project",""):
+            expected = {".tc":"c",".th":"cheader",".tbs":"basic",".tbh":"header"}.get(Path(path).suffix.lower())
+            if expected and e.get("type") and e["type"].lower()!=expected:
+                err("%s: ожидается type=%s вместо %s" % (path,expected,e["type"]))
         local = (tpr.parent / path.replace("\\", "/")).is_file()
         lib = (e.get("location") or "").strip().lower() in ("commonlib", "library")
         if local or lib:
@@ -300,7 +356,10 @@ def environment():
 
 
 def tide_dir():
-    cands = [os.environ.get("TIDE_DIR")]
+    if os.environ.get("TIDE_DIR"):
+        root = Path(os.environ["TIDE_DIR"]).resolve()
+        return root if (root / "Bin" / "tmake.exe").is_file() else None
+    cands = []
     for var in ("ProgramFiles(x86)", "ProgramFiles"):
         if os.environ.get(var):
             cands.append(os.path.join(os.environ[var], "Tibbo", "TIDE"))
@@ -445,7 +504,7 @@ def project_advice(tpr, tide, info):
     else:
         steps.append("Сборка release: программа запустится сама после загрузки и при каждом включении; "
                      "sys.debugprint и точки останова не работают. Для отладки - Build mode = Debug.")
-    return {"project": tpr.name, "platform": plat, "src_lib_ver": libv, "debug": debug, "transport": transport,
+    return {"language": project_language(parse_tpr(text)[1]), "project": tpr.name, "platform": plat, "src_lib_ver": libv, "debug": debug, "transport": transport,
             "device": devices[0]["address"] if devices else None, "own_platforms": own, "facts": facts, "steps": steps}
 
 
@@ -513,13 +572,19 @@ def build_cloud(tpr, debug):
             "files_sent": len(files)}
 
 
-def prepared(tpr, project, want, near=False):
+def prepared(tpr, project, want, near=False, isolate=False):
     """The .tpr to build: the user's own, or a temporary copy with debug=on/off changed (the project is not touched)."""
-    if not want or project.get("debug", "on").lower() == want:
+    if not isolate and (not want or project.get("debug", "on").lower() == want):
         return tpr, None
     cleanup = Path(tempfile.mkdtemp(prefix=".tibbo_build_", dir=str(tpr.parent) if near else None))
-    shutil.copytree(str(tpr.parent), str(cleanup / "p"), ignore=shutil.ignore_patterns(".tibbo_build_*"))
+    try:
+        shutil.copytree(str(tpr.parent), str(cleanup / "p"), ignore=shutil.ignore_patterns(".tibbo_build_*", "tmake-*.log"))
+    except Exception:
+        shutil.rmtree(cleanup, ignore_errors=True)
+        raise
     tpr_used = cleanup / "p" / tpr.name
+    if not want:
+        return tpr_used, cleanup
     raw = re.sub(rb"(?mi)^([ \t]*debug[ \t]*=[ \t]*)\w+", rb"\g<1>" + want.encode(), tpr_used.read_bytes())
     tpr_used.write_bytes(raw)  # bytes: keep the project's own encoding
     return tpr_used, cleanup
@@ -652,33 +717,77 @@ def tpc_platform(tpc):
     return m.group(1).decode("ascii") if m else None
 
 
-def build_local(tpr, debug, tide):
+def build_local(tpr, debug, tide, jobs=None, verbose=False, memory=False, isolate=False):
+    # tmake runs in the project directory. A relative path would repeat the directory.
+    tpr = tpr.resolve()
+    tide = tide.resolve()
     project, entries = parse_tpr(read_text(tpr))
     want = None if debug is None else ("on" if debug else "off")
-    # WSL: keep the copy on the Windows disk next to the project, so tmake.exe can open it
-    tpr_used, cleanup = prepared(tpr, project, want, near=environment()[0] == "wsl")
-    workdir = tpr_used.parent
-    pdir, _ = platforms_dir(tpr_used, tide, project.get("platform"))
-    # -b: folder with tbc.exe/tlink.exe (tmake looks in the current dir otherwise) - per tibbotech/tibbo-basic AGENTS.md
-    cmd = [str(tide / "Bin" / "tmake.exe"), winpath(tpr_used), "-p" + winpath(pdir), "-b" + winpath(tide / "Bin"), "-r"]
-    r = subprocess.run(cmd, cwd=str(workdir), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    out = decode_output(r.stdout)
-    msgs = parse_messages(out, workdir)
-    name = project.get("output") or tpr.stem + ".tpc"
-    tpc_path = workdir / name
-    data = tpc_path.read_bytes() if tpc_path.is_file() else None
-    ok = r.returncode == 0 and data is not None and not any(m["level"] == "error" for m in msgs)
-    if cleanup:
-        shutil.rmtree(str(cleanup), ignore_errors=True)
-    return {"ok": ok, "messages": msgs, "tpc": data, "platform": project.get("platform"),
-            "debug": (want or project.get("debug", "on")) == "on", "raw_tail": out.strip().splitlines()[-5:]}
+    tpr_used, cleanup = prepared(tpr, project, want, near=environment()[0] == "wsl", isolate=isolate)
+    try:
+        workdir = tpr_used.parent
+        pdir, own = platforms_dir(tpr_used, tide, project.get("platform"))
+        cmd = [str(tide / "Bin" / "tmake.exe"), winpath(tpr_used), "-p" + winpath(pdir),
+               "-b" + winpath(tide / "Bin"), "-r"]
+        if verbose:
+            cmd.append("-v")
+        if memory:
+            cmd.append("-m")
+        output = workdir / (project.get("output") or tpr.stem + ".tpc")
+        attempts = []
+        logs = Path(tempfile.mkdtemp(prefix="tmake-", dir=str(tpr.parent))) if verbose or memory else None
+        for attempt in range(2):
+            args = cmd + (["-j%d" % jobs] if jobs else [])
+            before = output.stat().st_mtime_ns if output.is_file() else None
+            r = subprocess.run(args, cwd=str(workdir), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            out = decode_output(r.stdout)
+            msgs = parse_messages(out, workdir)
+            internal = bool(re.search(r"\binternal\s+tmake\s+error\b", out, re.I))
+            if internal and not logs:
+                logs = Path(tempfile.mkdtemp(prefix="tmake-", dir=str(tpr.parent)))
+            log = None
+            if logs:
+                log = logs / ("attempt-%d.log" % (attempt + 1))
+                log.write_text(subprocess.list2cmdline(args) + "\n" + out, encoding="utf-8")
+            attempts.append({"jobs": jobs, "exit": r.returncode, "internal_error": internal,
+                             "log": str(log) if log else None})
+            if internal and jobs != 1 and attempt == 0 and not any(m["level"] == "error" and m["code"] for m in msgs):
+                jobs = 1
+                continue
+            break
+        fresh = output.is_file() and output.stat().st_mtime_ns != before
+        data = output.read_bytes() if fresh else None
+        ok = not internal and r.returncode == 0 and bool(data) and not any(m["level"] == "error" for m in msgs)
+        if not ok and not any(m["level"] == "error" for m in msgs):
+            msgs.append({"level":"error", "line":0, "file":"", "code":None,
+                         "message": "Internal tmake error" if internal else
+                         "tmake: exit %s, fresh .tpc=%s. %s" % (r.returncode, bool(data), out[-400:])})
+        board = project.get("platform", "")
+        platform_file = pdir / board / (board + ".tp")
+        version = None
+        if board and platform_file.is_file():
+            match = re.search(r"(?mi)^version\s*=\s*(.+)", read_text(platform_file))
+            version = match[1].strip() if match else None
+        memory_lines = [line.strip() for line in out.splitlines()
+                        if re.search(r"variable memory|stack size|application file size|TDL count",line,re.I)]
+        return {"ok": ok, "messages": msgs, "tpc": data if ok else None, "platform": project.get("platform"),
+                "debug": (want or project.get("debug", "on")) == "on", "raw_tail": out.strip().splitlines()[-5:],
+                "attempts": attempts, "local": {"tide_version": tide_info(tide)["version"],
+                "platforms": str(tpr.parent / "Platforms" if own else pdir), "src_lib_ver": project.get("src_lib_ver"),
+                "target": board, "platform_version": version, "device_tios": None,
+                "memory": memory_lines, "tpc_sha256": hashlib.sha256(data).hexdigest() if ok else None}}
+    finally:
+        if cleanup:
+            shutil.rmtree(str(cleanup), ignore_errors=True)
 
 
-def doctor_report(tpr=None):
+def doctor_report(tpr=None, offline=False):
     """What can build here and, if something is missing, what exactly the USER has to do."""
     kind, hints = environment()
     tide = tide_dir()
     try:
+        if offline:
+            raise OSError("offline")
         post("/api/projects/build", {"command": "ping"}, timeout=20)
         net = None
     except Exception as e:
@@ -720,10 +829,11 @@ def doctor_report(tpr=None):
                            "(только Tibbo BASIC): нужны Node.js 18+ (nodejs.org, LTS) и git (git-scm.com), затем "
                            "python3 scripts/tibbo_build.py --setup-node --yes.")
     if not tide and not js:
-        if net:
+        if offline:
+            pass
+        elif net:
             if "codex-no-network" in hints:
-                actions.append("Песочница Codex без сети: для облачной сборки разрешите сеть "
-                               "(config.toml: [sandbox_workspace_write] network_access = true) или одобрите команду вне песочницы.")
+                actions.append("Нет связи с api.appblocks.io в песочнице. Выберите локальную сборку или --doctor --offline.")
             else:
                 actions.append("Нет связи с %s (%s). Для облачной сборки нужен доступ к этому адресу: "
                                "в облачной песочнице агента - добавить домен api.appblocks.io в разрешённые "
@@ -735,20 +845,22 @@ def doctor_report(tpr=None):
     cloud_mode = "cloud" if not net and consent else "cloud-after-consent" if not net else "none"
     mode = "node" if js else "local" if tide else cloud_mode            # checking code
     firmware_mode = "local" if tide else "node" if js else cloud_mode   # .tpc for a device
+    if tpr and has_c_sources(parse_tpr(read_text(tpr))[1]):
+        mode = firmware_mode = "local" if tide else cloud_mode
     info = tide_info(tide)
     advice = project_advice(tpr, tide, info) if tpr else None
     return {"tide_version": info["version"], "tide_platforms": len(info["platforms"]),
             "tide_lib_versions": info["lib_versions"], "pcap": info["pcap"], "project_advice": advice,
             "python": sys.version.split()[0], "os": kind, "hints": hints, "tide": str(tide) if tide else None,
-            "cloud_reachable": net is None, "cloud_error": net, "cloud_consent": consent,
+            "cloud_reachable": None if offline else net is None, "cloud_error": net, "cloud_consent": consent,
             "upload_possible": bool(tide and (tide / "Bin" / "tupload.exe").is_file()) or tide_proxy_ready(), "mode": mode,
             "firmware_mode": firmware_mode,
             "node": nver, "node_compiler": str(js) if js else None,
             "user_actions": actions}
 
 
-def doctor(as_json=False, tpr=None):
-    r = doctor_report(tpr)
+def doctor(as_json=False, tpr=None, offline=False):
+    r = doctor_report(tpr, offline)
     if as_json:
         print(json.dumps(r, ensure_ascii=False, indent=1))
         return 0
@@ -763,7 +875,7 @@ def doctor(as_json=False, tpr=None):
     print("Компилятор Tibbo на Node.js: %s" % (r["node_compiler"] or ("не установлен (Node.js %s есть)" % r["node"]
                                                                      if r["node"] else "не установлен, Node.js нет")))
     print("Согласие на облачную сборку (TIBBO_CLOUD_BUILD=yes): %s" % ("дано" if r["cloud_consent"] else "нет"))
-    print("Облачный компилятор %s: %s" % (BASE, "доступен" if r["cloud_reachable"] else "НЕДОСТУПЕН: " + r["cloud_error"]))
+    print("Облачный компилятор %s: %s" % (BASE, "не проверялся" if offline else "доступен" if r["cloud_reachable"] else "НЕДОСТУПЕН: " + r["cloud_error"]))
     names = {"local": "локально (TIDE)", "node": "компилятором Tibbo на Node.js", "cloud": "в облаке",
              "cloud-after-consent": "в облаке - после согласия пользователя", "none": "НЕВОЗМОЖНА отсюда"}
     print("Сборка будет: проверка кода - %s; прошивка для устройства - %s%s" % (
@@ -824,6 +936,9 @@ def main(argv):
         print(__doc__)
         return 0 if argv else 2
     opt = lambda k: argv[argv.index(k) + 1] if k in argv and argv.index(k) + 1 < len(argv) else None
+    if "--offline" in argv and any(flag in argv for flag in ("--upload", "--setup-node", "--cloud")):
+        print("--offline несовместим с загрузкой, установкой и облачной сборкой")
+        return 2
     if "--doctor" in argv:
         pos = [a for a in argv if not a.startswith("--")]
         try:
@@ -831,7 +946,7 @@ def main(argv):
         except ValueError as e:
             print(e)
             return 2
-        return doctor("--json" in argv, tpr)
+        return doctor("--json" in argv, tpr, "--offline" in argv)
     if "--upload" in argv:
         if not opt("--upload") or not opt("--target"):
             print("нужно: --upload <файл.tpc> --target <адрес>")
@@ -840,8 +955,15 @@ def main(argv):
 
     if "--setup-node" in argv:
         return setup_node("--yes" in argv, "--latest-platforms" in argv)
-    flags = {"--local", "--node", "--cloud", "--release", "--debug", "--json", "--cloud-ok", "--out", "--firmware"}
-    pos = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] != "--out")]
+    jobs = opt("--jobs")
+    if "--jobs" in argv and (not jobs or not re.fullmatch(r"[1-9][0-9]{0,2}", jobs)):
+        print("--jobs: 1..999")
+        return 2
+    local_options = any(x in argv for x in ("--jobs", "--verbose", "--memory", "--verify-resources", "--offline"))
+    if local_options and ("--node" in argv or "--cloud" in argv):
+        print("Параметры локальной сборки TIDE несовместимы с --node/--cloud")
+        return 2
+    pos = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in ("--out","--jobs"))]
     try:
         tpr = find_tpr(pos[0] if pos else ".")
     except ValueError as e:
@@ -851,7 +973,7 @@ def main(argv):
     tide = tide_dir()
     js = node_compiler()
     firmware = "--firmware" in argv or "--release" in argv or bool(opt("--out"))
-    if "--local" in argv:
+    if "--local" in argv or local_options:
         mode = "local"
     elif "--node" in argv:
         mode = "node"
@@ -885,7 +1007,8 @@ def main(argv):
                    "debug": p0.get("debug", "on").lower() == "on"}
             mode = "preflight"
         else:
-          res = (build_local(tpr, debug, tide) if mode == "local" else build_node(tpr, debug, js) if mode == "node"
+          res = (build_local(tpr, debug, tide, int(jobs) if jobs else None, "--verbose" in argv, "--memory" in argv,
+                             isolate="--verify-resources" in argv) if mode == "local" else build_node(tpr, debug, js) if mode == "node"
                else build_cloud(tpr, debug))
     except ValueError as e:
         print(e)
@@ -894,19 +1017,36 @@ def main(argv):
         print("Сборка не выполнена: %s\nПодсказка: python3 scripts/tibbo_build.py --doctor" % getattr(e, "reason", e))
         return 4
 
-    name = parse_tpr(read_text(tpr))[0].get("output") or tpr.stem + ".tpc"
+    info, entries = parse_tpr(read_text(tpr))
+    language = project_language(entries)
+    compiled = bool(res["ok"])
+    if res.get("local"):
+        res["local"]["language"] = language
+    if compiled and "--verify-resources" in argv:
+        rows = resource_report(tpr, entries, res["tpc"])
+        res["local"]["resources"] = rows
+        for row in rows:
+            if row["status"] != "ok":
+                level = "warning" if row["status"] == "conditional" else "error"
+                res["messages"].append({"level":level, "line":0, "file":row["path"], "code":None,
+                    "message":"Ресурс .tpc: " + row["status"] + " " + row.get("error","")})
+                if level == "error":
+                    res["ok"] = False
+    name = info.get("output") or tpr.stem + ".tpc"
     out = opt("--out") or str(tpr.parent / name)
     if res["ok"] and res["tpc"]:
         Path(out).write_bytes(res["tpc"])
     for m in res["messages"]:
         if m["level"] == "error":
-            m["hint"] = hint_for(m["message"])
+            m["hint"] = hint_for(m["message"], m.get("file") or "")
     errors = [m for m in res["messages"] if m["level"] == "error"]
     built_for = tpc_platform(res["tpc"]) if res["ok"] else None
     warnings = [m for m in res["messages"] if m["level"] == "warning"]
     notes = build_record(tpr, out, built_for, mode, res, argv) if res["ok"] else []
+    if len(res.get("attempts", [])) > 1:
+        notes.append("Internal tmake error. Выполнена одна повторная сборка с -j1. Причина не установлена.")
     if "--json" in argv:
-        print(json.dumps({"mode": mode, "ok": res["ok"], "platform": res["platform"], "debug": res["debug"],
+        print(json.dumps({"compiled": compiled, "language": language, "attempts": res.get("attempts", []), "local": res.get("local"), "mode": mode, "ok": res["ok"], "platform": res["platform"], "debug": res["debug"],
                           "errors": errors, "warnings": warnings, "tpc": out if res["ok"] else None,
                           "tpc_bytes": len(res["tpc"] or b""), "built_for": built_for, "firmware": firmware,
                           "library_files": res.get("library_files", []), "notes": notes},
@@ -916,6 +1056,18 @@ def main(argv):
                                        "код не покидает компьютер)", "cloud": "облачный компилятор Tibbo",
                                        "preflight": "не начата - ошибки в файле проекта"}[mode],
                                       res["platform"], "debug" if res["debug"] else "release"))
+        print("Язык проекта:", language)
+        if "--verify-resources" in argv and compiled:
+            for row in res["local"]["resources"]:
+                print("Ресурс", row["path"], row["status"])
+            if not res["local"]["resources"]:
+                print("В проекте нет локальных binary или DER для проверки")
+        if "--memory" in argv:
+            for line in (res.get("local") or {}).get("memory", []):
+                print(line)
+        for trial in res.get("attempts", []):
+            if trial["log"]:
+                print("Журнал tmake:", trial["log"])
         for m in res["messages"]:
             tag = "[ОШИБКА]" if m["level"] == "error" else "[ВНИМАНИЕ]"
             where = "%s(%d): " % (m["file"], m["line"]) if m["file"] else ""
@@ -939,7 +1091,12 @@ def main(argv):
                       "(Device Explorer) с версией выше; не совпадает - соберите в TIDE или обновите TiOS."
                       % ("с GitHub Tibbo" if mode == "node" else "облака Tibbo"))
         else:
-            print("Компиляция: ОШИБКА (ошибок: %d)" % len(errors))
+            if compiled:
+                print("Компиляция успешна, проверка ресурсов не пройдена. Не используйте полученный .tpc.")
+            else:
+                print("Компиляция: ОШИБКА (ошибок: %d)" % len(errors))
+            for n in notes:
+                print(n)
             if not errors and res.get("raw_tail"):
                 print("\n".join(res["raw_tail"]))
     return 0 if res["ok"] else 1
@@ -967,9 +1124,13 @@ def build_record(tpr, out, built_for, mode, res, argv):
                      "удали сам." % (Path(prev).name, old.get("kind", "?"), old.get("when", "?"), Path(out).name))
     script = os.path.relpath(os.path.abspath(__file__)) if not os.path.isabs(sys.argv[0]) else os.path.abspath(__file__)
     keep = [a for i, a in enumerate(argv) if a in ("--release", "--debug", "--node", "--local", "--cloud", "--firmware")
-            or (a == "--out") or (i > 0 and argv[i - 1] == "--out")]
+            or a in ("--out", "--jobs", "--memory", "--verbose", "--verify-resources", "--offline") or (i > 0 and argv[i - 1] in ("--out", "--jobs"))]
     target = str(tpr.parent) if tpr.suffix.lower() == ".tpr" else str(tpr)
-    cmd = "python3 %s %s%s" % (script, '"%s"' % target if " " in target else target, (" " + " ".join(keep)) if keep else "")
+    if mode == "local" and "--local" not in keep:
+        keep.append("--local")
+    import shlex
+    parts = ["python3", script, target] + keep
+    cmd = subprocess.list2cmdline(parts) if os.name == "nt" else shlex.join(parts)
     home = os.environ.get("TIBBO_BASIC_HOME")
     if home and mode == "node":
         cmd = ('set "TIBBO_BASIC_HOME=%s" && %s' if os.name == "nt" else "TIBBO_BASIC_HOME=%s %s") % (home, cmd)
@@ -977,7 +1138,7 @@ def build_record(tpr, out, built_for, mode, res, argv):
         cmd = cmd.replace("python3 ", "python ", 1)
     notes.append("Повторить эту сборку: " + cmd)
     try:
-        rec_path.write_text(json.dumps({"built_for": built_for, "tpc": out_abs, "mode": mode,
+        rec_path.write_text(json.dumps({"local":res.get("local"), "attempts":res.get("attempts", []), "built_for": built_for, "tpc": out_abs, "mode": mode,
                                         "kind": "debug" if res["debug"] else "release",
                                         "when": time.strftime("%Y-%m-%d %H:%M"), "command": cmd},
                                        ensure_ascii=False, indent=1), encoding="utf-8")

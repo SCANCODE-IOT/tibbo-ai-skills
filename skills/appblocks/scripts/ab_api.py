@@ -214,6 +214,43 @@ def unwrap_project(r):
     return r
 
 
+def export_files(files, outdir):
+    """Decode API results locally. Validate all paths and binary payloads before writing."""
+    from pathlib import Path
+    root = Path(outdir).resolve()
+    seen, pending, holes = set(), [], []
+    for item in files:
+        name = item["name"].replace("\\", "/").removeprefix("/")
+        if not name or ":" in name or any(x in ("", ".", "..") for x in name.split("/")):
+            raise ValueError("Invalid export path: " + name)
+        dest = (root / name).resolve()
+        if root not in dest.parents or dest in seen:
+            raise ValueError("Unsafe or duplicate export path: " + name)
+        seen.add(dest)
+        value = item["contents"]
+        if isinstance(value, dict) and value.get("type") == "Buffer":
+            data = value.get("data")
+            if not isinstance(data, list) or not all(type(v) is int and 0 <= v <= 255 for v in data):
+                raise ValueError("Invalid Buffer: " + name)
+            raw = bytes(data)
+        else:
+            if dest.suffix.lower() == ".der":
+                raise ValueError("Expected binary DER Buffer: " + name)
+            text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1)
+            raw = text.encode("utf-8")
+            for n, line in enumerate(text.splitlines(), 1):
+                if re.search(r"/\*{4}[A-Z_0-9]+\*{4}/|#\*{4}[A-Z_0-9]+\*{4}", line):
+                    holes.append(f"{name}:{n}")
+        if dest.suffix.lower() == ".der" and not raw:
+            raise ValueError("Empty DER: " + name)
+        pending.append((dest, raw))
+    for dest, raw in pending:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+        print(dest)
+    return holes
+
+
 def main():
     a = sys.argv[1:]
     if not a:
@@ -345,20 +382,14 @@ def main():
         proj = json.load(open(a[1], encoding="utf-8"))
         files = call("POST", "/api/projects/code", {"params": {"project": proj, "debug": True}}, auth=bool(key(False)))
         outdir = opt(a, "--outdir", "generated")
-        os.makedirs(outdir, exist_ok=True)
-        holes = 0
-        for f in files:
-            p = os.path.join(outdir, f["name"].lstrip("/"))
-            os.makedirs(os.path.dirname(p) or outdir, exist_ok=True)
-            c = f["contents"]
-            if not isinstance(c, str):          # some files (e.g. project.tpr metadata) come back as JSON objects
-                c = json.dumps(c, ensure_ascii=False, indent=1)
-            open(p, "w", encoding="utf-8").write(c)
-            print(p)
-            holes += len(re.findall(r"/\*{4}[A-Z_]+\*{4}/", c))
+        try:
+            holes = export_files(files, outdir)
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            sys.exit("Ошибка выгрузки: " + str(exc))
         if holes and (proj.get("runtime") or "tios") != "tios":
-            print("ВНИМАНИЕ: генератор отдал шаблон с незаполненными метками /****...****/ (меток: %d) - это не готовый "
-                  "код, сборка через API не пройдёт. Собирай в редакторе AppBlocks (references/zephyr.md §4)." % holes)
+            print("ВНИМАНИЕ: возможные незаполненные метки шаблона (%d). Проверьте строки перед сборкой "
+                  "(references/zephyr.md §4)." % len(holes))
+            print(", ".join(holes[:20]))
     elif c in ("create", "update"):
         if "--yes" not in a:
             sys.exit("запись в аккаунт: сначала покажи пользователю что и куда, получи явное «да», потом повтори с --yes")

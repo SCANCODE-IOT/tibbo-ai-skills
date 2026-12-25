@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """AppBlocks project (exported JSON) tool.
 
+  python3 ab_tool.py zephyr project.json [--source export] [--https] [--build-log build.log]
+  python3 ab_tool.py g2 project.json build export --out build-folder [--execute]
+  python3 ab_tool.py g2 project.json run app.bin --model model-dir --out run-folder
   python3 ab_tool.py summary  project.json            # what is in the project: board, Tibbits, services, data, flows
   python3 ab_tool.py check    project.json            # structural + editor-registry checks (links, ports, refs, options, features) -> exit 1 on errors
   python3 ab_tool.py tps      project.json [--vin 24] [--sku PART] [--out cfg.json]  # hardware -> cfg for tibbo-firmware tps_check.py
@@ -9,6 +12,9 @@
   python3 ab_tool.py ids      [N]                     # new IDs in AppBlocks style
   python3 ab_tool.py nodes    project.json            # catalogue of node types/ports used in this project
   python3 ab_tool.py lookup   <block|feature|text>    # ports and settings of a block / feature from the editor registry
+  python3 ab_tool.py tls hello record.bin --expected g2-check.test
+  python3 ab_tool.py tls cert ca.der [--tpc project.tpc]
+  python3 ab_tool.py tls-project project.json [--tpc project.tpc]
 
 The format is documented in references/format.md (derived from projects exported by AppBlocks).
 """
@@ -31,7 +37,8 @@ SERVICE_TOGGLES = ["net", "wifi", "dhcp", "dns", "sntp", "http", "httpserver", "
 
 
 def load(path):
-    d = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8-sig") as src:
+        d = json.load(src)
     if isinstance(d, dict) and "data" in d and isinstance(d["data"], list) and d["data"]:
         d = d["data"][0]          # API envelope {count, data:[project]}
     if isinstance(d, dict) and "project" in d and "features" not in d:
@@ -1080,11 +1087,71 @@ def lookup(q):
     return 0
 
 
+def tls_tools(args):
+    import argparse
+    import base64
+    from pathlib import Path
+    directory = Path(__file__).resolve().parents[2] / "tibbo-firmware" / "scripts"
+    if not (directory / "tibbo_tls.py").is_file():
+        sys.exit("Установите рядом tibbo-firmware 2.8.0 или новее")
+    sys.path.insert(0, str(directory))
+    import tibbo_tls
+    if args[0] == "tls":
+        return tibbo_tls.main(args[1:])
+    parser = argparse.ArgumentParser(description="Сверка CA из node_http с ресурсом TiOS")
+    parser.add_argument("project")
+    parser.add_argument("--tpc", type=Path)
+    a = parser.parse_args(args[1:])
+    d = load(a.project)
+    if (d.get("runtime") or "tios") != "tios":
+        parser.error("Этот режим проверяет только TiOS. Для Zephyr проверьте http_queue и теги CA.")
+    records = []
+    status = 0
+    try:
+        tpc = a.tpc.read_bytes() if a.tpc else None
+    except OSError as exc:
+        parser.error(str(exc))
+    from tibbo_build import tpc_platform
+    target = tpc_platform(tpc) if tpc else None
+    if target and d.get("device") and target.rsplit("-",1)[0].lower() != d["device"].lower():
+        parser.error("Платформа .tpc не совпадает с device проекта: " + target)
+    for f in d["features"]:
+        if f["id"] != "node_http":
+            continue
+        s = f["settings"]
+        record = {"node": s.get("ID")}
+        records.append(record)
+        try:
+            value = s.get("CERTIFICATEFILE")
+            if not isinstance(value, str) or not value:
+                raise ValueError("no inline CA, verify whether HTTPS is used")
+            name, data = value.split("\n", 1)
+            if not name.strip().lower().endswith(".der"):
+                raise ValueError("expected filename.der + base64")
+            raw = base64.b64decode("".join(data.split()), validate=True)
+            record.update(tibbo_tls.certificate(raw, tpc))
+            if not record["x509_ca"] or record["embedded"] is False:
+                status = max(status, 1)
+        except (ValueError, OSError) as exc:
+            record["error"] = str(exc)
+            status = 2
+    print(json.dumps({"device": d.get("device"), "tpc_target": target, "http_nodes": records}, indent=2))
+    return status if records else 2
+
+
 def main():
     a = sys.argv[1:]
     if not a:
         print(__doc__); sys.exit(2)
     cmd = a[0]
+    if cmd == "g2":
+        import ab_zephyr
+        sys.exit(ab_zephyr.g2(a[1:], load))
+    if cmd == 'zephyr':
+        import ab_zephyr
+        sys.exit(ab_zephyr.main(a[1:], load))
+    if cmd in ("tls", "tls-project"):
+        sys.exit(tls_tools(a))
     if cmd == "lookup":
         sys.exit(lookup(" ".join(a[1:])))
     if cmd == "ids":

@@ -1,5 +1,9 @@
 # Что генерирует AppBlocks (runtime `tios`)
 
+При наличии .tpr проверьте [локальную сборку и ресурсы TIDE](../../tibbo-firmware/references/tide-basic-c.md). Для HTTPS сопоставьте [пример 28](../../tibbo-firmware/recipes/28-https-library/README.md) с прямым вызовом.
+
+Для HTTPS проверьте [формат Buffer, встраивание CA и фактический путь до TLS](tls-diagnostics.md). Входящий HTTP Server и исходящий HTTP Client проверяются раздельно.
+
 Проверено на проекте пользователя (TPP2W(G2), #13 в S9, #17 в S7, #10+#18, DHCP) через `POST /api/projects/code`
 (`ab_api.py code p.json --cloud-ok --outdir gen`, с согласия пользователя: проект уходит на сервер Tibbo). Результат — **обычный проект TIDE на Tibbo BASIC**, его можно открыть в TIDE,
 собрать и проверять скиллом tibbo-firmware.

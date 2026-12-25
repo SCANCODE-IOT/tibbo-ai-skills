@@ -1,5 +1,18 @@
 # Опубликованные проекты appblocks.io: что в них и в каком они состоянии
 
+## Дополнение 24.12.2026
+
+Два проекта дозатора используют собственный плагин для импульсного датчика расхода. Калибровка задаётся в импульсах на литр. При переносе сверьте назначения выводов, частоту импульсов, управление насосом и аварийное отключение. Читайте device из файла. На обеих страницах в описании упоминается TPP2(G2).
+
+| Проект и исходник | device из JSON | runtime | Локальный check |
+|---|---|---|---|
+| [flow_meter](https://appblocks.io/examples/flow_meter) · [JSON](https://appblocks.io/projects/flow_meter.json) | TPP2W(G2) | zephyr | 0 ошибок, 1 предупреждение |
+| [flow_meter_esp32s3](https://appblocks.io/examples/flow_meter_esp32s3) · [JSON](https://appblocks.io/projects/flow_meter_esp32s3.json) | lilygo_ttgo_t8s3_procpu | zephyr | 0 ошибок, 1 предупреждение |
+
+В обоих файлах проверьте привязки result_str, UPDATE_PERIOD, PULSES_PER_LITER в контексте плагина. Генерация, сборка и плата не проверялись. См. также [Wiegand Gateway](tibbo-products.md). Статусы ниже относятся к дате старого снимка.
+
+## Снимок 16.11.2026
+
 Все 79 проектов уроков и примеров appblocks.io (`https://appblocks.io/projects/<имя>.json`, имя - последний
 сегмент страницы `appblocks.io/tutorials/*` или `appblocks.io/examples/*`), снято 16 ноября 2026.
 Читай, когда пользователь просит пример под задачу («есть готовый проект с Modbus и MQTT?»), берёт проект Tibbo за

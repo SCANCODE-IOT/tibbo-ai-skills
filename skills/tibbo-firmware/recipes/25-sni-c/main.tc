@@ -1,0 +1,116 @@
+#include "global.th"
+
+/* One manual attempt per MD. No credentials or automatic reconnects. */
+unsigned char phase, ticks, started, ready, tls_owned;
+string domain;
+
+void finish_probe(string reason)
+{
+    sys.debugprint(reason + "\r\n");
+    phase = 0;
+    if (sock.statesimple != PL_SSTS_CLOSED) sock.reset();
+    sock.rxclear();
+    sock.txclear();
+    if (tls_owned) {
+        sock.tlsdeinit();
+        tls_owned = 0;
+    }
+}
+
+void on_sys_init()
+{
+    unsigned int nr, nt, ns;
+    string server_addr, board_addr;
+    server_addr = SERVER_IP;
+    board_addr = BOARD_IP;
+    phase = 0;
+    started = 0;
+    ready = 0;
+    tls_owned = 0;
+    sys.debugprint("TiOS " + sys.version + "\r\n");
+    if (!LAB_ENABLED || server_addr == "192.0.2.1" || board_addr == "192.0.2.2") {
+        sys.debugprint("Set lab addresses, CA and LAB_ENABLED first\r\n");
+        return;
+    }
+    net.ip = BOARD_IP;
+    net.netmask = "255.255.255.0";
+    sock.num = 0;
+    sock.protocol = PL_SOCK_PROTOCOL_TCP;
+    sock.inconmode = PL_SOCK_INCONMODE_NONE;
+    sock.targetinterface = PL_SOCK_INTERFACE_NET;
+    sock.targetip = SERVER_IP;
+    sock.targetport = 443;
+    nr = sock.rxbuffrq(8);
+    nt = sock.txbuffrq(8);
+    ns = sock.tlsbuffrq(TLS_PAGES);
+    sys.buffalloc();
+    if (nr != 8 || nt != 8 || ns != TLS_PAGES) {
+        sys.debugprint("Insufficient buffers\r\n");
+        return;
+    }
+    ready = 1;
+    sys.debugprint("Ready. Press MD\r\n");
+}
+
+void on_button_pressed()
+{
+    unsigned char previous, rc;
+    if (!ready || phase != 0) return;
+    if (started >= 2) return;
+    previous = sock.num;
+    sock.num = 0;
+    if (sock.statesimple == PL_SSTS_CLOSED) {
+        domain = SERVER_NAME;
+        if (started == 1) domain = SECOND_NAME;
+        romfile.open("lab-ca.der");
+        if (romfile.size == 0 || romfile.offset == 0) {
+            sys.debugprint("No CA resource\r\n");
+        } else {
+            rc = sock.tlsinit(romfile.offset);
+            sys.debugprint("tlsinit=" + str(rc) + "\r\n");
+            if (rc == PL_TLS_SUCCESS) {
+                tls_owned = 1;
+                ticks = 0;
+                phase = 1;
+                sys.debugprint("TCP start " + domain + "\r\n");
+                sock.connect();
+            }
+        }
+    }
+    sock.num = previous;
+}
+
+void on_sock_event(enum pl_sock_state newstate, enum pl_sock_state_simple newstatesimple)
+{
+    unsigned char rc;
+    if (sock.num != 0 || phase == 0) return;
+    sys.debugprint("state=" + str(newstate) + "\r\n");
+    if (newstate == PL_SST_EST_AOPENED && phase == 1) {
+        rc = sock.tlshandshake(domain);
+        sys.debugprint("handshake start=" + str(rc) + "\r\n");
+        if (rc != PL_TLS_SUCCESS) {
+            finish_probe("Handshake not started");
+            return;
+        }
+        phase = 2;
+        started++;
+    } else if (newstate == PL_SST_EST_TLS && phase == 2) {
+        finish_probe("TLS ready. Check receiver for SNI");
+    } else if (newstatesimple == PL_SSTS_CLOSED) {
+        finish_probe("Closed. Check receiver for ClientHello");
+    }
+}
+
+void on_sys_timer()
+{
+    unsigned char previous;
+    if (phase == 0) return;
+    ticks++;
+    if (ticks >= 40) {
+        previous = sock.num;
+        sock.num = 0;
+        sys.debugprint("phase=" + str(phase) + "\r\n");
+        finish_probe("Timeout");
+        sock.num = previous;
+    }
+}

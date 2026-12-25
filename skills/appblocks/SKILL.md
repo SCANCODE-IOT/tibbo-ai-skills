@@ -1,11 +1,11 @@
 ---
 name: appblocks
-description: Use when working with Tibbo AppBlocks (app.appblocks.io, AppBlocks Cloud) - reading, explaining, reviewing, changing or generating an AppBlocks project (exported JSON), visualising its logic and Tibbit hardware, using the AppBlocks Cloud API (projects, devices, OTA, workflows), or working in the AppBlocks editor in the browser.
+description: Use when working with Renode G2, NETCP, local west builds, AppBlocks Zephyr JSON, FSDB/LittleFS sizing and generated C/C++ review, or when working with Tibbo AppBlocks (app.appblocks.io, AppBlocks Cloud) - reading, explaining, reviewing, changing or generating an AppBlocks project (exported JSON), visualising its logic and Tibbit hardware, using the AppBlocks Cloud API (projects, devices, OTA, workflows), or working in the AppBlocks editor in the browser.
 license: MIT (Tibbo examples and reference data - see NOTICE)
 compatibility: Any agent that reads SKILL.md (Claude, Codex, Gemini CLI, Kimi Code, Deep Code, OpenCode and others). Install next to the tibbo-firmware skill. Scripts need Python 3.9+ (standard library only); cloud commands need network access to api.appblocks.io.
 metadata:
   author: Scancode (SCANCODE-IOT)
-  version: "2.7.0"
+  version: "2.8.0"
   repository: https://github.com/SCANCODE-IOT/tibbo-ai-skills
 ---
 
@@ -57,6 +57,23 @@ Tibbo советует Zephyr. TiOS -
 
 Железо проверяет `tps_check.py` из скилла tibbo-firmware (обычно `../tibbo-firmware/scripts/tps_check.py` рядом с папкой этого скилла; если нет - найди файл поиском): он же
 рисует плату в стиле редактора AppBlocks (сокеты с номерами линий, SERn(k)/INTn(k), Tibbit, PoE, +5V, бюджет питания).
+
+## Renode и локальная сборка Zephyr
+
+Для локальной сборки и запуска G2 откройте [NETCP, west и Renode](references/renode-g2.md). При требовании DHCP на чистой памяти используйте `ab_tool.py zephyr project.json --source export --expect-dhcp`. Для сборки, проверки raw BIN и запуска используйте `ab_tool.py g2 project.json` с build, inspect или run. Проект не отправляется через API.
+
+## Автономная проверка Zephyr
+
+Для runtime zephyr сначала используйте [методику Zephyr](references/zephyr-local.md). Проверьте проект командой `ab_tool.py check`, затем `ab_tool.py zephyr project.json`. Для C/C++ укажите --source, для динамического HTTPS добавьте --https. Сверяйте таблицы, раздел /lfs, журнал линковщика и правки после генерации. Различайте API сборки, Simulator и Cloud ADK. Для локальной работы не отправляйте JSON на сервер.
+
+## Выгрузка TiOS и TIDE
+
+Если уже есть локальная копия проекта с .tpr, сверяйте её с JSON через tls-project и [методику TIDE](../tibbo-firmware/references/tide-basic-c.md). Для сборки без передачи проекта используйте tibbo_build.py с --local --verify-resources. Если сервер или редактор не выдавал исходники, один JSON нельзя скомпилировать через tmake. Для сравнения штатного HTTP с прямым вызовом см. рецепты 24–28. Не переносите вручную написанные изменения C/BASIC обратно в JSON без отдельной сверки. Экспорт Zephyr C/C++ не является проектом TIDE.
+
+## TLS, SNI и автономная проверка
+
+При ошибках HTTPS, CA, TLS и SNI сначала читайте [методику](references/tls-diagnostics.md). Для локальной диагностики есть `ab_tool.py tls-project <JSON> [--tpc app.tpc]`, `ab_tool.py tls cert` и `ab_tool.py tls hello`. Сначала определите путь выполнения MD, штатного HTTP и Custom Features. Для Zephyr проверьте http_queue, CA, имя и время в сгенерированном проекте. Новые примеры расходомера есть в examples-index.md, Wiegand Gateway — в tibbo-products.md.
+Отмечайте отдельно результаты анализа кода, генерации, сборки, стенда, сетевой записи, HTTP и нагрузки. Сверяйте модель, заголовки и фактическую ОС. Аргумент имени у вызова TLS не доказывает наличие SNI. Полный ClientHello без server_name на TPP2W(G2) с TiOS 4.02.02 не доказывает то же для TPP3(G2). Не отправляйте проекты на сервер без согласия. [Дополнительные данные](references/examples-index.md).
 
 ## Порядок для любого агента (коротко)
 
@@ -164,7 +181,7 @@ python3 scripts/ab_api.py build p.json --cloud-ok --out fw      # компиля
   ID по всему файлу. Так появились 9 из 11 ошибок первого СКУД-проекта (format.md §4 п.8).
 - **Update Interval** (`global_vars.INTERVAL`) — не меньше 1 с. Короткие сигналы — на линию прерывания (editor.md §7а).
 - `ab_tool.py check` = 0 ошибок обязателен перед записью; `ab_api.py code` без ошибок **не** означает, что Problems пуст.
-- **Компиляция перед загрузкой - обязательно**: `ab_api.py build p.json` (сборщик Tibbo, тот же компилятор TIDE).
+- Перед загрузкой проверьте сборку для выбранной среды и устройства. Для TiOS используется компилятор Tibbo, для Zephyr нужен соответствующий SDK.
   Ошибки, которые нашёл компилятор и которые теперь ловит `check` (generated-code.md, format.md §4 п.15-16):
   настройка STG в выражении - только через её авто-переменную; у #05 нужна авто-переменная порта (NAME, byte);
   1-Wire (#62) требует Data Tables с таблицей OWSENS; не удаляй авто-переменные настроек шаблона.

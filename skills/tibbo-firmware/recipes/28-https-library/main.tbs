@@ -1,0 +1,155 @@
+include "global.tbh"
+
+'Private lab only. One HTTPS request at a time. Never fall back to a zero CA offset.
+dim running as byte
+dim active_request as byte
+dim ca_position as dword
+dim elapsed_ticks as byte
+dim received_bytes as dword
+dim resolved_socket as byte
+
+sub on_sys_init()
+    running = 0
+    active_request = 0
+    if LAB_ENABLED = 0 or BOARD_IP = "192.0.2.2" or HTTP_DNS_SERVER = "192.0.2.53" then
+        sys.debugprint("Configure lab IP, DNS, CA and LAB_ENABLED first\r\n")
+        exit sub
+    end if
+    romfile.open("lab-ca.der")
+    ca_position = romfile.offset
+    if ca_position = 0 or romfile.size = 0 then
+        sys.debugprint("Missing CA\r\n")
+        exit sub
+    end if
+    net.ip = BOARD_IP
+    net.netmask = "255.255.255.0"
+    resolved_socket = sock_get("DNS")
+    if resolved_socket = 255 then
+        sys.debugprint("No DNS socket\r\n")
+        exit sub
+    end if
+    if dns_start(resolved_socket) <> EN_STATUS_DNS_OK then
+        sock_release(resolved_socket)
+        sys.debugprint("DNS init failed\r\n")
+        exit sub
+    end if
+    http_start()
+    if http_request_item.socket = 255 then
+        dns_stop()
+        sock_release(resolved_socket)
+        sys.debugprint("No HTTP socket\r\n")
+        exit sub
+    end if
+    running = 1
+    sys.debugprint("Ready. Press MD\r\n")
+end sub
+
+sub on_button_pressed()
+    dim url as string
+    dim http_slot as byte
+    if running = 0 or active_request = 1 then exit sub
+    url = "https://" + SERVER_NAME + "/status"
+    if http_get_domain_name(url) <> SERVER_NAME then
+        sys.debugprint("Invalid hostname\r\n")
+        exit sub
+    end if
+    elapsed_ticks = 0
+    received_bytes = 0
+    active_request = 1
+    http_slot = http_request(HTTP_GET, url, PL_SOCK_INTERFACE_NET, "", 1)
+    if http_slot = 255 then
+        active_request = 0
+        sys.debugprint("Queue full\r\n")
+        exit sub
+    end if
+    sys.debugprint("Queued socket=" + str(http_slot) + " host=" + SERVER_NAME + "\r\n")
+end sub
+
+sub on_sys_timer()
+    if running = 0 then exit sub
+    dns_proc_timer()
+    http_proc_timer()
+    if active_request = 1 then
+        elapsed_ticks = elapsed_ticks + 1
+        if elapsed_ticks >= 120 then
+            running = 0
+            active_request = 0
+            http_stop()
+            dns_stop()
+            sock_release(resolved_socket)
+            sys.debugprint("Timeout. Restart this lab application\r\n")
+        end if
+    end if
+end sub
+
+sub on_sock_data_arrival()
+    if running = 0 then exit sub
+    dns_proc_data()
+    http_proc_data()
+end sub
+
+sub on_sock_event(newstate as pl_sock_state, newstatesimple as pl_sock_state_simple)
+    if running = 0 then exit sub
+    if sock.num = http_request_item.socket then sys.debugprint("HTTP state=" + str(newstate) + "\r\n")
+    http_sock_state_update(newstatesimple)
+end sub
+
+sub on_sock_data_sent()
+    if running = 1 then http_on_sock_data_sent()
+end sub
+
+sub callback_dns_failure(status as en_dns_status_codes)
+    sys.debugprint("DNS failure=" + str(status) + "\r\n")
+    http_dns_failure()
+end sub
+
+sub callback_dns_answer_acquired(return_type as en_dns_return_type, byref return_string as string)
+    sys.debugprint("DNS answer type=" + str(return_type) + "\r\n")
+    http_dns_answer_acquired(return_type, return_string)
+end sub
+
+sub callback_dns_ok()
+end sub
+
+sub callback_dns_pre_buffrq(num_of_pages_required as byte)
+end sub
+
+sub callback_dns_buff_released()
+end sub
+
+function callback_http_open_romfile() as dword
+    callback_http_open_romfile = ca_position
+end function
+
+sub callback_http_header_arrival(byref header_type as string, byref header_value as string)
+end sub
+
+sub callback_http_headers_complete()
+end sub
+
+sub callback_http_content_arrival(byref data as string)
+    received_bytes = received_bytes + len(data)
+end sub
+
+sub callback_http_send_post_data(remaining_content_length as dword)
+end sub
+
+sub callback_http_post_data_sent_ok()
+end sub
+
+sub callback_http_response_code_arrival(byref http_response as string)
+    sys.debugprint("HTTP code=" + http_response + "\r\n")
+end sub
+
+sub callback_http_request_complete()
+    active_request = 0
+    sys.debugprint("Complete. Body bytes=" + lstr(received_bytes) + "\r\n")
+end sub
+
+sub callback_http_request_failed(byref error_message as string)
+    active_request = 0
+    sys.debugprint("HTTP failed: " + error_message + "\r\n")
+end sub
+
+sub callback_http_send_headers()
+end sub

@@ -18,6 +18,9 @@ for name in sorted(os.listdir(R)):
     if not os.path.isdir(d) or (only and not any(o in name for o in only)):
         continue
     meta = json.load(open(os.path.join(d, "recipe.json"), encoding="utf-8"))
+    if meta.get("compiler") == "TIDE":
+        print("  skip (use tests/local_tide.py)", name)
+        continue
     l = subprocess.run([sys.executable, os.path.join(SK, "scripts", "tibbo_lint.py"), d, "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     newer = meta.get("latest_platforms")   # needs Tibbo's current platform files (sock.tlsinitfromarray ...)
     for x in json.loads(l.stdout)["findings"]:

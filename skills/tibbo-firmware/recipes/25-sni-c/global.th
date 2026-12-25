@@ -1,0 +1,9 @@
+#ifndef GLOBAL_TH
+#define GLOBAL_TH
+#define LAB_ENABLED 0
+#define BOARD_IP "192.0.2.2"
+#define SERVER_IP "192.0.2.1"
+#define SERVER_NAME "g2-check.test"
+#define SECOND_NAME "third-longer-value.of-name.g2.test"
+#define TLS_PAGES 150
+#endif

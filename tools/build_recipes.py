@@ -18,9 +18,17 @@ def crlf(text):
     return text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
 
 
-shutil.rmtree(OUT, ignore_errors=True)
+# The TIDE recipes are maintained directly in the skill, including binary resources.
+canonical = os.path.join(SK, "recipes")
+if os.path.abspath(OUT) != os.path.abspath(canonical):
+    for directory in sorted(os.listdir(canonical)):
+        source = os.path.join(canonical, directory)
+        if os.path.isdir(source) and not os.path.exists(os.path.join(SRC, directory)):
+            shutil.copytree(source, os.path.join(OUT, directory), dirs_exist_ok=True)
 index = []
 for name in sorted(os.listdir(SRC)):
+    if os.path.isdir(os.path.join(SRC, name)):
+        shutil.rmtree(os.path.join(OUT, name), ignore_errors=True)
     d = os.path.join(SRC, name)
     meta = json.load(open(os.path.join(d, "recipe.json"), encoding="utf-8"))
     dst = os.path.join(OUT, name)
